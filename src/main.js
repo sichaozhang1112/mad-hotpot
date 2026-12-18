@@ -6,6 +6,7 @@ import { kitchen, utensil, carriedFood, feedback } from './render/kitchen.js'
 import { drawFood } from './render/food.js'
 import { tools, regions, foods, menu } from './game/menu.js'
 import { roundFor, rating, tick, pick, addFood, useTool, toolFor } from './game/game.js'
+import { drawTitle } from './render/title/index.js'
 import { drawWorld, nodes, provinceAt } from './map/world.js'
 import { tableLayout } from './render/tavern.js'
 import { drawOrders, ticketX, plateLabels } from './render/orders.js'
@@ -15,6 +16,7 @@ import { setAudio, sound } from './audio.js'
 
 const { max, min, round, floor, sin } = Math
 const saveKey = 'mad-hotpot-v1'
+let hasSave = false
 let wallet = newWallet()
 let progress = menu.map(() => 0), muted = false, storageWarning = false
 try {
@@ -22,11 +24,12 @@ try {
   if (saved) {
     muted = !!saved.muted
     wallet = newWallet(saved.wallet)
-    progress = progress.map((_,i) => [1,2,3].includes(saved.stars[i]) ? saved.stars[i] : 0)
+    progress = progress.map((_,i) => [1,2,3].includes(saved.stars?.[i]) ? saved.stars[i] : 0)
+    hasSave = saved.started === true || progress.some(Boolean) || Object.values(wallet).some(Boolean)
   }
 } catch { storageWarning = true }
 function save() {
-  try { localStorage.setItem(saveKey,JSON.stringify({ muted, stars:progress, wallet })) }
+  try { localStorage.setItem(saveKey,JSON.stringify({ muted, stars:progress, wallet, started:hasSave })) }
   catch { storageWarning = true }
 }
 function unlocked() {
@@ -34,12 +37,13 @@ function unlocked() {
   return i === -1 ? menu.length-1 : i
 }
 
-let g = roundFor(unlocked()), scene = 'ready', overlay = '', tool = 0, preview
+let titleChoice = hasSave ? 1 : 0
+let g, scene = 'title', overlay = '', tool = 0, preview
 let w, h, pad, dy, off, orderX, px = -500, py = -500, t = 0, last = 0, poke = -1, actionTool = 0
 let held, layout, sipStart=-2, notice='', noticeUntil=0, paid=0, shopReturn='', shopNotice=''
 let actions = [], effects = [], hovering = false, tip = '', endTime = 0
 let transition = 0, previousView = ''
-let standing = g.region, location = destination(standing), walk, lastHint = '', hintTime = 0
+let standing = 0, location = destination(standing), walk, lastHint = '', hintTime = 0
 const pad2 = n => String(n).padStart(2,'0')
 const clock = n => pad2(floor(Math.ceil(n)/60)) + ':' + pad2(Math.ceil(n)%60)
 function resize() {
@@ -85,13 +89,47 @@ function smallButton(x,y,id,label,fn) {
 }
 
 function music() {
-  setAudio(!muted && !document.hidden && overlay !== 'pause',preview?.region ?? g.region)
+  setAudio(!muted && !document.hidden && overlay !== 'pause',preview?.region ?? g?.region ?? 0)
 }
 function toggleMute() {
   muted = !muted
   save()
   music()
 }
+function selectTitle(choice) {
+  if (overlay==='reset') {
+    if (!choice) {
+      overlay=''
+      titleChoice=1
+      return
+    }
+    progress.fill(0)
+    wallet=newWallet()
+  } else if (choice) {
+    if (hasSave) load(unlocked())
+    return
+  } else if (hasSave) {
+    overlay='reset'
+    titleChoice=0
+    return
+  }
+  hasSave=true
+  save()
+  load(0)
+}
+
+function titleScreen() {
+  const reset=overlay==='reset'
+  const index=unlocked()
+  const checkpoint=hasSave ? '第 '+pad2(index+1)+' 关 · '+menu[index].place+' · '+menu[index].name : ''
+  for (let i=0;i<2;i++) {
+    if (!reset && i===1 && !hasSave) continue
+    const bounds=reset ? [164+i*98,165+off,86,26] : [62,196+i*36+off,130,30]
+    area(...bounds,()=>selectTitle(i))
+  }
+  drawTitle(t,w,h,off,titleChoice,checkpoint,reset)
+}
+
 function load(index) {
   if (index>unlocked()) return
   g = roundFor(index)
@@ -235,10 +273,9 @@ function advance(dt) {
 function title(game) {
   const x=orderX+8
   const {place,name}=game.level
-  const opening = game===g && game.index===0
   const chapter = pad2(game.index+1)+'  /  '+place
-  text(opening ? chapter+' · '+name : chapter,x,19,gold,'left')
-  text(opening ? '疯狂火锅' : name,x-1,39,cream,'left',19)
+  text(chapter,x,19,gold,'left')
+  text(name,x-1,39,cream,'left',19)
 }
 
 function hint() {
@@ -481,12 +518,14 @@ function draw(now) {
   tip = ''
   if (!overlay && scene==='play') advance(dt)
   const playing=scene==='play'
-  const hover=overlay || scene==='end' || held ? -1 : tableHit(px,py)
+  const atTable=!overlay && (playing || scene==='ready')
+  const hover=atTable && !held ? tableHit(px,py) : -1
   if (hover>=0 && (hover!==7 || playing)) hovering=true
   const inPot = Math.hypot((px-256)/133,(py-131-dy)/80)<1
   const target = playing && !overlay && !held && inPot ? pick(g,px,py-dy,tool) : null
   const focus = target?.entry?.at>t ? null : target
-  if (overlay==='map') mapScreen()
+  if (scene==='title') titleScreen()
+  else if (overlay==='map') mapScreen()
   else if (preview) {
     kitchen(preview,t,w,h,dy,false,null)
     present(pad)
@@ -517,7 +556,7 @@ function draw(now) {
       if (t-endTime>.65) results()
     } else hud(hover,needs)
   }
-  const view = (overlay || scene) + (preview?.index ?? g.index)
+  const view = (overlay || scene) + (preview?.index ?? g?.index ?? '')
   if (previousView !== view) {
     if (previousView) transition = t
     previousView = view
@@ -527,7 +566,7 @@ function draw(now) {
     box(-pad,0,w,h,ink,0)
     ui.globalAlpha = 1
   }
-  canvas.style.cursor = held ? 'none' : hovering ? 'pointer' : !overlay && inPot && scene!=='end' ? 'none' : 'default'
+  canvas.style.cursor = held ? 'none' : hovering ? 'pointer' : atTable && inPot ? 'none' : 'default'
   requestAnimationFrame(draw)
 }
 
@@ -537,7 +576,13 @@ function pointer(e) {
   px = (e.clientX-bounds.left) * w/bounds.width-pad
   py = (e.clientY-bounds.top) * h/bounds.height
 }
-canvas.addEventListener('pointermove',pointer)
+canvas.addEventListener('pointermove',e=>{
+  pointer(e)
+  if (scene==='title') {
+    const i=actions.findIndex(a=>px>=a.x && py>=a.y && px<a.x+a.width && py<a.y+a.height)
+    if (i>=0) titleChoice=i
+  }
+})
 canvas.addEventListener('pointerleave',()=>{if(!held) px=py=-500})
 canvas.addEventListener('contextmenu',e=>e.preventDefault())
 canvas.addEventListener('pointerdown',e=>{
@@ -555,7 +600,7 @@ canvas.addEventListener('pointerdown',e=>{
     hit.action()
   } else if (overlay==='map' && e.button===0 && provinceAt(px,py-off)) {
     walk=trip(location,null,t,false,[px,py-off])
-  } else if (!overlay && scene!=='end' && e.button===0) {
+  } else if (!overlay && (scene==='ready' || scene==='play') && e.button===0) {
     const index=tableHit(px,py)
     if (index===7) supply('drink')
     else if (index>=0) {
@@ -577,6 +622,18 @@ canvas.addEventListener('lostpointercapture',e=>{
 })
 window.addEventListener('keydown',e=>{
   if (e.repeat) return
+  if (scene==='title') {
+    if (e.key==='Escape' && overlay==='reset') selectTitle(0)
+    else if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)) {
+      e.preventDefault()
+      if (hasSave) titleChoice=1-titleChoice
+    } else if (e.key==='Enter' || e.code==='Space') {
+      e.preventDefault()
+      actions=[]
+      selectTitle(titleChoice)
+    }
+    return
+  }
   if (e.key==='Escape') back()
   else if (e.key.toLowerCase()==='m') toggleMute()
   else if (e.code==='KeyD') supply('drink')

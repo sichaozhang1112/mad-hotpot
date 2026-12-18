@@ -7,13 +7,20 @@ import { roundFor, tick, addFood } from '../src/game/game.js'
 
 const browser = await chromium.launch({channel:'chrome'})
 const errors = []
-try {
+const url = process.argv[2] || pathToFileURL('docs/index.html').href
+
+async function openGame(oldSave) {
   const page = await browser.newPage({viewport:{width:1024,height:576}})
   page.on('pageerror', err=>errors.push(err.message))
   page.on('response', response=>{ if (!response.ok()) errors.push(response.url()+' '+response.status()) })
-  // Drive time, never game state. Observe exactly what is painted to the player's canvas.
-  await page.addInitScript(() => {
+  // Each page gets a fresh browser context. Only the returning player has a pre-menu save.
+  await page.addInitScript(saved => {
+    if (saved && !sessionStorage.getItem('seeded')) {
+      localStorage.setItem('mad-hotpot-v1',JSON.stringify(saved))
+      sessionStorage.setItem('seeded','1')
+    }
     let next, now = 0
+    window.labels = []
     const draw = CanvasRenderingContext2D.prototype.fillText
     window.requestAnimationFrame = fn => { next = fn }
     CanvasRenderingContext2D.prototype.fillText = function (str,...args) {
@@ -28,8 +35,7 @@ try {
       return window.labels
     }
     window.ready = () => !!next
-  })
-  const url = process.argv[2] || pathToFileURL('docs/index.html').href
+  },oldSave)
   await page.goto(url)
   const ready = async()=>page.waitForFunction(()=>window.ready(),null,{polling:50,timeout:10000})
   const step = n=>page.evaluate(n=>window.step(n),n)
@@ -41,8 +47,29 @@ try {
     const v = await page.evaluate(()=>window.labels)
     assert.ok(v.includes(str),str+' missing from '+v.join(' '))
   }
-  await ready()
-  await step()
+  const save = ()=>page.evaluate(()=>JSON.parse(localStorage.getItem('mad-hotpot-v1')))
+  async function title() {
+    await ready()
+    const labels = await step()
+    assert.match(await page.locator('canvas').getAttribute('aria-label'),/疯狂火锅/)
+    await label('新游戏')
+    await label('继续游戏')
+    assert.ok(!labels.includes('开 涮'), 'select a game before entering the kitchen')
+  }
+  return { page, step, click, label, save, title }
+}
+
+try {
+  const {page,step,click,label,save,title} = await openGame()
+  await title()
+  await click(127,247)
+  const idle = await step(30)
+  assert.ok(!idle.includes('开 涮') && !idle.includes('#1'))
+  await label('新游戏')
+  assert.equal(await save(),null)
+  await click(127,211)
+  await label('01  /  成都')
+  await label('麻辣火锅')
   await label('开 涮')
   await click(413,18)
   await label('疯狂火锅')
@@ -62,8 +89,8 @@ try {
     await click(380,232)
   }
   await click(291,232)
-  await label('疯狂火锅')
-  await label('01  /  成都 · 麻辣火锅')
+  await label('01  /  成都')
+  await label('麻辣火锅')
   await click(467,18)
   await click(256,264)
   await step(19)
@@ -130,7 +157,7 @@ try {
 
   // Buy a consumable on the results screen, keep its stock on reload, and
   // spend the remaining coins on a refill without automatically drinking it.
-  const wallet=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('mad-hotpot-v1')).wallet)
+  const wallet=async()=>(await save()).wallet
   await click(313,175)
   await label('火锅小铺')
   await click(350,117)
@@ -140,9 +167,10 @@ try {
   await step(5)
   await label('番茄鲜锅')
   await page.reload()
-  await ready()
-  await step()
+  await title()
+  await click(127,247)
   await label('番茄鲜锅')
+  await label('开 涮')
   assert.equal((await wallet()).chill,1)
   await page.keyboard.press('Space')
   await step(5)
@@ -167,8 +195,55 @@ try {
   await page.setViewportSize({width:844,height:390})
   await step()
   await label('番茄鲜锅')
+
+  // A legacy save can contain a two-star attempt. Continue must revisit that
+  // table, and neither way of dismissing the reset prompt can erase progress.
+  const oldSave = {
+    stars:menu.map((_,i)=>i<12?3:i===12?2:0),
+    wallet:{coins:60,chill:1,lift:2}, muted:true
+  }
+  const returning = await openGame(oldSave)
+  await returning.title()
+  await returning.label('第 13 关 · 海南 · 椰子鸡')
+  for (const cancel of ['button','Escape']) {
+    await returning.click(127,211)
+    await returning.label('开始新游戏？')
+    await returning.label('取消')
+    await returning.label('确认重开')
+    if (cancel==='button') await returning.click(207,178)
+    else await returning.page.keyboard.press('Escape')
+    const labels = await returning.step()
+    assert.ok(!labels.includes('开始新游戏？'))
+    await returning.label('继续游戏')
+    const saved = await returning.save()
+    assert.deepEqual(saved.stars,oldSave.stars)
+    assert.deepEqual(saved.wallet,oldSave.wallet)
+    assert.equal(saved.muted,true)
+  }
+  await returning.click(127,247)
+  await returning.label('13  /  海南')
+  await returning.label('椰子鸡')
+  await returning.label('开 涮')
+
+  await returning.page.reload()
+  await returning.title()
+  await returning.click(127,211)
+  await returning.label('开始新游戏？')
+  await returning.click(305,178)
+  await returning.label('01  /  成都')
+  await returning.label('麻辣火锅')
+  await returning.label('开 涮')
+  const reset = await returning.save()
+  assert.ok(reset.stars.every(n=>n===0))
+  assert.equal(reset.muted,true)
+  assert.deepEqual(reset.wallet,{coins:0,chill:0,lift:0})
+  await returning.page.reload()
+  await returning.title()
+  await returning.page.keyboard.press('Enter')
+  await returning.step()
+  await returning.label('麻辣火锅')
   assert.deepEqual(errors,[])
-  console.log('Passed 36 recipes, map, pause, plate taps and drag, overlapping orders, drinks, rewards, shop, saved stock, hourglass, timeout, retry, resize.')
+  console.log('Passed title menu, legacy continue, cancel and confirm reset, 36 recipes, map, pause, plate taps and drag, overlapping orders, drinks, rewards, shop, saved stock, hourglass, timeout, retry, resize.')
 } finally {
   await browser.close()
 }
