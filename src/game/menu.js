@@ -17,7 +17,7 @@ export const foods = {
 export const spoons = new Set(['tofu', 'ball', 'meatball', 'egg', 'dumpling'])
 export const tools = ['筷子', '漏勺', '汤勺']
 
-// The first three ingredients are the orders. Others provide extra scoring opportunities.
+// Each dish lists its seven table plates, in serving order.
 function dish(place, name, kind, items, note, trick = '') {
   return { place, name, kind, items: items.split(' '), note, trick }
 }

@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { pathToFileURL } from 'node:url'
+import { tableLayout } from '../src/render/table.js'
 import { menu } from '../src/game/menu.js'
-import { roundFor, tick } from '../src/game/game.js'
+import { roundFor, tick, addFood } from '../src/game/game.js'
 
 const browser = await chromium.launch({channel:'chrome'})
 const errors = []
@@ -66,38 +67,100 @@ try {
   await click(467,18)
   await click(256,264)
   await step(19)
+  await label('点盘子下肥牛卷，约煮 7 秒')
   await page.keyboard.press('Escape')
   await step(80)
   await label('暂停歇筷')
   await page.keyboard.press('Escape')
   await step()
-  await label('00:58')
-  await step(49)
-  await label('00:53')
-  // Read aim coordinates from the same physical simulation at three distinct instants.
-  const copy = roundFor(0)
-  for (const [id,seconds] of [['beef',7],['bok',10],['shiitake',15]]) {
-    while (copy.elapsed < seconds-.001) tick(copy,.1)
-    const p = copy.pieces.find(p=>p.id===id)
-    const labels = await click(p.x,p.y)
-    assert.ok(labels.some(s=>s.includes('完美 +')),id)
-    await step(seconds===7?29:seconds===10?49:7)
+  await label('01:03')
+
+  // Play against a separate copy of the simulation. All food must enter from
+  // a real plate. Drag the first order, tap to overlap the next two.
+  const {plates,drink}=tableLayout()
+  const copy=roundFor(0)
+  await page.mouse.move(2*plates[0].x,2*plates[0].y)
+  await page.mouse.down()
+  await page.mouse.move(540,244)
+  await step()
+  await label('拖到锅里松手下菜，移到桌面松手取消')
+  await page.mouse.up()
+  const until=async frame=>{
+    const count=frame-Math.round(copy.elapsed*10)
+    for (let i=0;i<count;i++) tick(copy,.1)
+    if (count>0) await step(count)
   }
+  for (let i=0;i<22;i++) tick(copy,.1)
+  const beef=addFood(copy,'beef',270,122)
+  await until(80)
+  await label('#2')
+  async function plate(i) {
+    const p=addFood(copy,copy.level.items[i])
+    await page.mouse.click(2*plates[i].x,2*plates[i].y)
+    return p
+  }
+  async function serve(p) {
+    await page.mouse.click(2*p.x,2*p.y)
+    copy.pieces.splice(copy.pieces.indexOf(p),1)
+    const labels=await step()
+    tick(copy,.1)
+    assert.ok(labels.some(s=>s.includes('完美 +')),p.id+' '+labels.join(' '))
+  }
+  const bok=await plate(1)
+  await until(92)
+  await serve(beef)
+  await label('出餐 1/3')
+  await until(120)
+  const mushroom=await plate(2)
+  await page.keyboard.press('KeyD')
+  await until(125)
+  await label('01:01')
+  await label('D 续杯 10')
+  await until(140)
+  await page.mouse.click(2*drink.x,2*drink.y)
+  await until(141)
+  await label('金币不足，三星过关可赚金币')
+  await until(180)
+  await serve(bok)
+  await until(270)
+  await serve(mushroom)
+  await step(8)
   await label('三星通关')
+  await label('+30    余额 30')
+
+  // Buy a consumable on the results screen, keep its stock on reload, and
+  // spend the remaining coins on a refill without automatically drinking it.
+  const wallet=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('mad-hotpot-v1')).wallet)
+  await click(313,175)
+  await label('火锅小铺')
+  await click(350,117)
+  assert.deepEqual(await wallet(),{coins:10,chill:1,lift:0})
+  await click(363,231)
   await click(339,212)
   await step(5)
   await label('番茄鲜锅')
-  await label('开 涮')
   await page.reload()
   await ready()
   await step()
   await label('番茄鲜锅')
+  assert.equal((await wallet()).chill,1)
   await page.keyboard.press('Space')
-  await step(10)
+  await step(5)
+  await click(plates[0].x,plates[0].y)
+  await page.keyboard.press('KeyF')
+  await step(35)
+  await label('01:05')
+  assert.equal((await wallet()).chill,0)
+  await click(drink.x,drink.y)
+  await step(13)
+  await click(drink.x,drink.y)
+  await label('D +8秒')
+  assert.equal((await wallet()).coins,0)
+  await step(21)
   await page.keyboard.press('Digit3')
   await step()
   await label('可捞丸子、豆腐、水饺和蛋')
-  await step(610)
+  await step(760)
   await label('时间到啦')
   await click(250,210)
   await label('开 涮')
@@ -105,7 +168,7 @@ try {
   await step()
   await label('番茄鲜锅')
   assert.deepEqual(errors,[])
-  console.log('Passed 36 recipes, locked preview, pause, three perfect catches, unlock, persistence, spoon, timeout, retry, resize.')
+  console.log('Passed 36 recipes, map, pause, plate taps and drag, overlapping orders, drinks, rewards, shop, saved stock, hourglass, timeout, retry, resize.')
 } finally {
   await browser.close()
 }

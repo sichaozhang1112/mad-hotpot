@@ -99,6 +99,15 @@ export function sound(id) {
   if (id === 'click') {
     tone(now, 830, .06, .095, 485)
     tone(now + .03, 1220, .052, .041, 950)
+  } else if (id === 'drop' || id === 'drink') {
+    const gulp = id === 'drink'
+    for (let i=0; i<(gulp?4:2); i++) {
+      const pitch = (gulp?260:480) + 53*i
+      tone(now+i*(gulp ? .115 : .04),pitch,.11,.06,pitch*(gulp?1.9:.38))
+    }
+  } else if (id === 'order') {
+    pluck(now,880,.07,.38)
+    pluck(now+.09,1320,.045,.65)
   } else if (id === 'miss') {
     tone(now, 290, .23, .108, 98, 'triangle')
   } else if (id === 'lift' || id === 'fish') {

@@ -39,6 +39,7 @@ export function text(s,x,y,color=cream,align='center',size=10) {
   ui.fillText(s,dx,dy)
 }
 const symbols={
+  shop:[' xxxxxxxxx ',' x       x ','xxxxxxxxxxx',' x x x x x ',' xxxxxxxxx ',' x       x ',' x xxx   x ',' x x x   x ',' x x x   x ','xxxxxxxxxxx'],
   star:['     x     ','    xxx    ','    xxx    ','xxxxxxxxxxx',' xxxxxxxxx ','  xxxxxxx  ','  xxxxxxx  ','  xxxxxxx  ',' xxxx xxxx ',' xx     xx '],
   map:['   x   x   ',' xxxx xxxx ','x  x xx x x','x  x   x  x','x  x   x  x','x  x   x  x','x  x   x  x','x  x   x  x','x  xx  x  x',' xx  xxxx x','x      x x '],
   book:['           ','xxxx   xxxx','x   xxx   x','x    x    x','x    x    x','x    x    x','x    x    x','x    x    x','xxxx x xxxx','    xxx    '],

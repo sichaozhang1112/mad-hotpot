@@ -7,33 +7,85 @@ const clamp = x => max(0, min(1, x))
 export function roundFor(index) {
   const level = menu[index]
   const region = Math.floor(index / 3)
-  const order = {}
-  const total = 3 + Math.ceil(index / 3)
-  for (let i = 0; i < total; i++) {
-    const id = level.items[i % 3]
-    order[id] = (order[id] || 0) + 1
-  }
-  const count = level.kind === 'grid' || level.kind === 'beijing' ? 9 : 11
-  const pieces = Array.from({length: count}, (_, n) => {
-    const id = level.items[[0, 3, 1, 2, 5, 0, 4, 1, 6, 2, 0][n]]
-    const age = index && n > 4 ? (n * 1.7) % 4 : 0
-    return { n, id, age, time: foods[id][1], lift: 0, frozen: false, cycle: 0 }
+  const total = 3 + Math.floor(index / 6)
+  let portions = 0
+  const queue = Array.from({length: total}, (_, i) => {
+    const single = index === 0 || (index < 6 && !i)
+    const size = single ? 1 : index >= 30 || (index >= 18 && i%2) ? 3 : 2
+    const items = Array.from({length: size}, () => level.items[portions++ % level.items.length])
+    if (size === 3 && i%4 === 3) items[2] = items[0]
+    // Patience includes time for the slowest item, even in a cooler compartment.
+    const slowest = max(...items.map(id => foods[id][1]))
+    const duration = index === 0 ? 40 : Math.ceil(slowest * 1.25) + 18 - Math.floor(region * .6)
+    return { number: i+1, items, duration, left: duration }
   })
   const game = {
-    index, region, level, order, total, pieces, score: 0, combo: 0, perfects: 0, bestCombo: 0,
-    target: Math.round(total * (65 + index * 1.6) / 10) * 10,
-    window: 2.15 - index * .042, elapsed: 0, left: 60 + 5 * region, nextFreeze: 4,
+    index, region, level, total, queue, tickets: [], completed: 0, late: 0,
+    get nextItems() { return this.queue[0]?.items ?? null },
+    capacity: level.kind === 'grid' || level.kind === 'beijing' ? 9 : 11,
+    pieces: [], score: 0, combo: 0, perfects: 0, bestCombo: 0,
+    target: Math.round(portions * (65 + index * .85) / 10) * 10,
+    window: 2.15 - index * .02, elapsed: 0, left: 65 + 5 * region, nextFreeze: 4,
     fish: level.trick === 'fish' ? { stunned: 0 } : null,
   }
+  arrive(game)
   position(game)
   return game
 }
 
+function updateOrder(g) {
+  g.order = {}
+  for (const ticket of g.tickets) {
+    for (const id of ticket.items) g.order[id] = (g.order[id] || 0) + 1
+  }
+}
+
+function arrive(g) {
+  g.tickets.push(g.queue.shift())
+  g.nextIn = g.queue.length ? (g.index ? 12 - Math.floor(g.index / 9) : 8) : null
+  updateOrder(g)
+}
+
+function tickOrders(g, dt) {
+  if (g.nextIn !== null) g.nextIn = max(0, g.nextIn - dt)
+  for (const ticket of g.tickets) ticket.left -= dt
+  for (const ticket of g.tickets.filter(t => t.left <= 1e-8)) {
+    // Only the missing portions return to the queue, so earlier work cannot pay twice.
+    g.tickets.splice(g.tickets.indexOf(ticket), 1)
+    ticket.left = ticket.duration
+    g.queue.push(ticket)
+    g.nextIn ??= 2
+    g.late++
+    g.combo = 0
+    g.score = max(0, g.score - 30)
+    g.left = max(0, g.left - 3)
+    updateOrder(g)
+  }
+  if (g.nextIn !== null && g.nextIn <= 1e-8 && g.tickets.length < 3) arrive(g)
+}
+
+export function addFood(g, id, x, y) {
+  if (g.ended || !g.level.items.includes(id) || g.pieces.length >= g.capacity) return null
+  const aimed = x !== undefined || y !== undefined
+  if (aimed && (!Number.isFinite(x) || !Number.isFinite(y))) return null
+  const free = []
+  for (let n = 0; n < g.capacity; n++) {
+    if (g.pieces.some(p => p.n === n)) continue
+    free.push({ n, id, age: 0, time: foods[id][1], lift: 0, frozen: false })
+    if (!aimed) break
+  }
+  // Match a drop to the moving positions now, not their initial layout.
+  position(g, free)
+  const distance = p => Math.hypot(x-p.x, y-p.y)
+  if (aimed) free.sort((a,b) => distance(a)-distance(b))
+  g.pieces.push(free[0])
+  return free[0]
+}
+
 export function rating(g) {
-  const done = g.total - Object.values(g.order).reduce((a,b) => a+b, 0)
-  if (done === g.total && g.score >= g.target) return 3
-  if (done >= g.total * .6 && g.score >= g.target * .55) return 2
-  return done > 0 ? 1 : 0
+  if (g.completed === g.total) return g.score >= g.target ? 3 : 2
+  if (g.completed >= g.total * .6 && g.score >= g.target * .55) return 2
+  return g.completed > 0 ? 1 : 0
 }
 
 export function quality(g, p) {
@@ -59,7 +111,7 @@ export function fishPosition(kind,t) {
   return {x:256+89*sin(a),y:131+33*sin(2*a),angle:Math.atan2(.7*cos(2*a),cos(a))}
 }
 
-function position(g) {
+function position(g, pieces = g.pieces) {
   const { kind, trick } = g.level
   const t = g.elapsed
   const spin = trick === 'whirl' || trick === 'cosmos'
@@ -69,7 +121,7 @@ function position(g) {
     Object.assign(f, fishPosition(kind,t))
     f.mud = f.stunned > 0 ? 0 : clamp((sin(t * 1.37) + .3) * 1.5)
   }
-  for (const p of g.pieces) {
+  for (const p of pieces) {
     const i = p.n
     const wobble = t * (1 + g.index / 100) + i * 4.7
     let a = (i - 3.6) * Math.PI / 4 + t * speed
@@ -94,9 +146,9 @@ function position(g) {
       x = side * (56 + (i < 10 ? 33 * cos(v) : 0)) + (dividerX(131+y)-256)*.88
     }
     const tide = sin(t * (.85 + g.index/48) + i * 2.3)
-    p.depth = clamp((tide - .26) * 2) * min(1, t / 3)
+    p.depth = clamp((tide - .26) * 2) * min(1, p.age / 3)
     if (g.index === 0 && (p.age >= p.time-g.window*2 || !(i%2))) p.depth = 0
-    if (trick === 'sink' && i % 3 === 0) p.depth = min(1, t/3)
+    if (trick === 'sink' && i % 3 === 0) p.depth = min(1, p.age/3)
     if (p.lift > 0 || p.frozen) p.depth = 0
     const ball = p.id === 'ball' || p.id === 'meatball'
     const float = ball ? 2 - 5*abs(sin(wobble*2.7)) : 1.6*cos(wobble*2)
@@ -122,13 +174,15 @@ export function heat(g, p) {
 }
 
 export function tick(g, dt) {
-  if (g.ended) return
+  if (g.ended || dt <= 0) return
+  dt = min(g.left, dt)
   g.elapsed += dt
   g.left = max(0, g.left - dt)
+  tickOrders(g, dt)
   if (g.fish) g.fish.stunned = max(0, g.fish.stunned - dt)
   g.flare = g.level.trick === 'heat' && g.elapsed % 10 >= 7
   if (g.level.trick === 'frost' && g.elapsed >= g.nextFreeze) {
-    const candidates = g.pieces.filter(p => !p.frozen && p.lift <= 0 && p.age >= 0 && p.age < p.time)
+    const candidates = g.pieces.filter(p => !p.frozen && p.lift <= 0 && p.age < p.time)
     if (candidates.length) candidates[Math.floor(g.nextFreeze * 11) % candidates.length].frozen = true
     g.nextFreeze += 4
   }
@@ -136,16 +190,10 @@ export function tick(g, dt) {
     p.lift = max(0, p.lift-dt)
     if (p.frozen) continue
     p.age += dt * heat(g,p)
-    if (p.age > p.time + g.window * 2 + 2.5) replace(p)
   }
+  g.pieces = g.pieces.filter(p => p.age <= p.time + g.window * 2 + 2.5)
   position(g)
   if (g.left <= 0) g.ended = true
-}
-
-function replace(p) {
-  p.age = -1.25
-  p.lift = 0
-  p.cycle++
 }
 
 export function pick(g, x, y, tool) {
@@ -153,7 +201,6 @@ export function pick(g, x, y, tool) {
   if (g.fish && tool === 1 && !g.fish.stunned &&
       Math.hypot((g.fish.x-x)/19,(g.fish.y-y)/11) < 1) return g.fish
   for (const p of g.pieces) {
-    if (p.age < 0) continue
     const d = Math.hypot((x-p.x)/(p.id === 'crab' ? 23 : 17), (y-p.y)/13)
     if (d < distance) {
       best = p
@@ -175,11 +222,13 @@ export function instruction(g, p, tool) {
 }
 
 export function useTool(g, p, tool) {
-  if (!p || g.ended || p.age < 0) return null
+  if (!p || g.ended) return null
   if (p === g.fish) {
+    if (tool !== 1 || p.stunned) return null
     p.stunned = 5
     return { sound: 'fish', text: '汤清了！' }
   }
+  if (!g.pieces.includes(p)) return null
   if (p.frozen && tool === 2) {
     p.frozen = false
     p.lift = p.id === 'crab' ? 0 : 3
@@ -194,7 +243,7 @@ export function useTool(g, p, tool) {
   if (message) return { sound: 'click', text: message }
   const q = quality(g,p)
   const error = abs(p.age-p.time)/g.window
-  replace(p)
+  g.pieces.splice(g.pieces.indexOf(p), 1)
   if (q === 'raw' || q === 'burnt') {
     g.combo = 0
     const loss = min(40,g.score)
@@ -203,14 +252,22 @@ export function useTool(g, p, tool) {
     if (!g.left) g.ended = true
     return { sound: 'miss', text: (q === 'raw' ? '没熟' : '煮老了') + (loss ? ' -' + loss + '分' : '') + ' -2秒', taken:true }
   }
+  const ticket = g.tickets.filter(t => t.items.includes(p.id)).sort((a,b) => a.left-b.left)[0]
+  if (!ticket) return { sound:'click', text:'未点这道菜，不计分', taken:true, served:false }
+  ticket.items.splice(ticket.items.indexOf(p.id), 1)
+  const completed = ticket.items.length === 0
+  if (completed) {
+    g.completed++
+    g.tickets.splice(g.tickets.indexOf(ticket), 1)
+    if (g.completed === g.total) g.ended = true
+  }
+  updateOrder(g)
   g.combo++
   g.bestCombo = max(g.combo, g.bestCombo)
   if (q === 'perfect') g.perfects++
   const points = Math.round(120 - 35 * error) + min(5,g.combo - 1) * 5
   g.score += points
-  if (g.order[p.id]) g.order[p.id]--
   if (p.id === 'star') g.left += 4
-  if (rating(g) === 3) g.ended = true
   const text = (q === 'perfect' ? '完美' : '不错') + ' +' + points + (p.id === 'star' ? '  +4秒' : '')
-  return { sound:q, text, taken:true }
+  return { sound:q, text, taken:true, served:true, ticket:ticket.number, completed }
 }

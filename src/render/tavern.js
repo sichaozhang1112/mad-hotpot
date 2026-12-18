@@ -1,4 +1,5 @@
-import { drawFood } from './food.js'
+import { drawTable } from './table.js'
+export { tableLayout, drawSip } from './table.js'
 import { menu } from '../game/menu.js'
 import { painting } from './painting.js'
 
@@ -25,8 +26,7 @@ const rooms = [
 ]
 
 function paintTavern(room, stage) {
-  const { items: ingredients, kind } = menu[stage]
-  const items = room === 11 ? ingredients.map(id => id === 'star' ? ingredients[4] : id) : ingredients
+  const { kind } = menu[stage]
   const [sky, horizon, range, gold, wood, frame] = kind === 'ice'
     ? ['#193753', '#8bc6cd', '#233f56', '#e8b975', '#926043', '#583528']
     : kind === 'lava' ? ['#542636', '#ffac53', '#522434', '#ffc258', '#995235', '#582622'] : rooms[room]
@@ -487,7 +487,6 @@ function paintTavern(room, stage) {
       oval(x, y + 2, 22, 11, '#331a21')
       oval(x + 3, y + 6, 15, 5, '#77372b')
       for (let i = 0; i < 23; i++) r(x - 14 + random(26), y - 5 + random(10), 2, 1, pick(['#ebcb7c', '#74a744', '#f1a54d']))
-      if (room === 9) drawFood(ctx, 'egg', x - 5, y, .4, 1.04)
       return
     }
     oval(x, y + 1, 24, 13, '#581428')
@@ -548,77 +547,6 @@ function paintTavern(room, stage) {
     r(x - 8, y + 49, 11, 2, '#ffc657')
   }
 
-  // Ruffled lettuce is built up from overlapping lobes around a stem.
-  function leaf(x, y, dx, dy) {
-    const tips = [[0.36, 0, 8], [0.55, 6, 7], [0.57, -6, 7], [0.8, 6, 7], [0.82, -6, 8], [1, 0, 8]]
-    for (const [pad, color] of [[1, '#223227'], [0, '#31612c'], [-2, '#659329'], [-4, '#a0c12f']]) {
-      for (const [f, side, radius] of tips) {
-        oval(x + dx * f - Math.sign(dy) * side, y + dy * f + Math.sign(dx) * side / 2 + Math.min(0, pad) / 2,
-          radius + pad, radius + pad - 1, color)
-      }
-    }
-    line(x, y, x + Math.round(dx * 0.85), y + Math.round(dy * 0.85), '#c5da55', 2)
-    line(x, y, x + Math.round(dx * 0.53), y + Math.round(dy * 0.53), '#ffea9a', 3)
-  }
-
-  function beef(x, y) {
-    for (let i = 29; i >= 0; i--) oval(x + i, y - Math.floor(i * 0.7), 10, 9, '#51162c')
-    for (let i = 29; i >= 0; i--) {
-      const u = x + i
-      const v = y - Math.floor(i * 0.7)
-      oval(u, v, 9, 8, '#ac2a42')
-      oval(u, v - 2, 9, 6, '#ec4650')
-      oval(u - 1, v - 4, 7, 4, '#ff7770')
-      oval(u - 2, v - 6, 5, 2, '#ffafa0')
-      if ((i + 3) % 12 < 4) {
-        oval(u, v, 9, 8, '#cc6e6c')
-        oval(u, v - 2, 9, 6, '#ffd6ac')
-        oval(u - 2, v - 5, 6, 3, '#ffebc3')
-      }
-    }
-    for (const [w, h, color] of [[9, 8, '#d36570'], [8, 7, '#ffb199'], [7, 6, '#e84757'], [6, 5, '#b92946'], [4, 4, '#ff977f'], [3, 3, '#8d1c37'], [2, 2, '#551532']]) {
-      oval(x, y, w, h, color)
-    }
-    r(x - 7, y - 4, 3, 2, '#ffd5a5')
-    r(x - 4, y - 6, 6, 2, '#ffebc8')
-    r(x + 3, y - 5, 3, 2, '#ffcfa7')
-    r(x + 3, y + 1, 4, 2, '#fa5b5c')
-  }
-
-  function mushroom(x, y) {
-    oval(x, y + 2, 15, 12, ink)
-    oval(x, y + 2, 14, 11, '#733228')
-    oval(x, y, 14, 10, '#ab542b')
-    oval(x + 1, y - 2, 11, 8, '#d57738')
-    oval(x, y - 3, 9, 6, '#bd6031')
-    for (const [u, v] of [[-8,-4], [8,5], [-8,5], [8,-4], [-1,-7], [1,7]]) {
-      line(x, y - 3, x + u, y + v - 3, '#7f3323', 2)
-      line(x, y - 2, x + u, y + v - 2, '#ffdc8b', 2)
-      line(x, y - 2, x + Math.round(u / 2), y + Math.round(v / 2) - 2, '#fff5bc', 3)
-    }
-    r(x - 11, y, 2, 2, '#ed9551')
-    r(x - 9, y - 3, 2, 1, '#ffc37c')
-  }
-
-  function tofu(x, y) {
-    for (const outline of [true, false]) for (let j = 13; j >= 0; j--) {
-      for (let i = -8; i <= 8; i++) {
-        const w = Math.round((8 - Math.abs(i)) * 1.7)
-        if (outline) {
-          r(x - w - 2, y + i + j, 2 * w + 4, 1, ink)
-          continue
-        }
-        r(x - w, y + i + j, w, 1, j ? '#e89a44' : '#ffe28b')
-        r(x, y + i + j, w, 1, j ? '#b7592e' : '#ffe28b')
-      }
-    }
-    line(x - 13, y, x, y + 8, '#ffca54')
-    line(x + 13, y, x, y + 8, '#fff1a1')
-    r(x - 6, y - 1, 3, 2, '#dda24b')
-    r(x + 5, y + 1, 2, 1, '#e58b2b')
-    r(x + 3, y + 10, 2, 2, '#984128')
-  }
-
   function pepper(x, y, d) {
     for (const outline of [true, false]) for (let i = 0; i < 24; i++) {
       const a = Math.round(i / 6)
@@ -677,196 +605,61 @@ function paintTavern(room, stage) {
     r(x - 21, y - 7, 2, 6, '#ffffffaf')
   }
 
-  function coconut(x, y) {
-    shadow(x, y + 19, 32, 16)
-    oval(x, y, 31, 26, ink)
-    oval(x, y, 30, 25, '#445a25')
-    oval(x - 3, y - 1, 27, 24, '#84a720')
-    oval(x - 8, y - 3, 21, 21, '#b7cc38')
-    oval(x - 15, y - 4, 6, 16, '#e5df64')
-    oval(x - 2, y - 13, 25, 13, '#eaaf5c')
-    oval(x - 2, y - 14, 23, 12, '#fff2bd')
-    oval(x - 2, y - 15, 13, 7, '#ac6439')
-    oval(x - 2, y - 13, 12, 5, '#7c4533')
-    line(x - 3, y - 14, x - 16, y - 43, '#f76456', 3)
-    line(x - 16, y - 43, x - 30, y - 47, '#f76456', 3)
-    for (let i = 0; i < 5; i++) line(x - 3 - i * 3, y - 15 - i * 6, x - 1 - i * 3, y - 16 - i * 6, '#ffedb3', 2)
-    for (let i = 0; i < 6; i++) oval(x + 18 + 6 * Math.sin(i * 1.047), y - 9 + 6 * Math.cos(i * 1.047), 4, 4, '#ff796d')
-    oval(x + 18, y - 9, 4, 4, '#ffdf45')
-  }
-
-  function teacup(x, y, lid) {
-    if (lid) dish(x, y + 14, 26, 11, 4)
-    if (room === 11) {
-      dish(x, y + 17, 27, 13, 4)
-      oval(x, y + 18, 12, 5, trim)
-    }
-    dish(x, y, 22, 12, lid || room === 11 ? 17 : 26)
-    if (lid) {
-      oval(x, y - 2, 19, 10, trim)
-      oval(x, y - 4, 17, 9, white)
-      oval(x, y - 10, 7, 4, trim)
-      oval(x, y - 11, 5, 2, edge)
-    } else {
-      oval(x, y + 1, 17, 8, '#7d3122')
-      oval(x + 1, y + 2, 15, 7, '#b55c14')
-      oval(x + 2, y + 3, 13, 5, room === 10 ? '#fff1b5' : room === 11 ? '#f8a422' : '#e08b24')
-      r(x - 13, y + 3, 4, 1, '#ffce6b')
-      r(x - 10, y + 4, 6, 1, '#ffce6b')
-    }
-  }
-
-  if (room === 11) {
-    // A beeswax candle in a low brass saucer.
-    shadow(57, 113, 26, 9)
-    oval(53, 110, 23, 10, ink)
-    oval(53, 108, 22, 9, gold)
-    oval(53, 108, 20, 7, '#914627')
-    oval(53, 110, 14, 5, '#592625')
-    r(43, 81, 21, 28, '#ad5025')
-    oval(53, 109, 10, 4, '#ad5025')
-    r(44, 82, 18, 27, '#ffc05d')
-    r(47, 83, 7, 27, '#ffe59e')
-    oval(53, 81, 10, 4, '#fff4c0')
-    oval(53, 81, 6, 2, '#ffc753')
-    r(52, 76, 2, 6, ink)
-    glow(53, 70, 38, '#ff8b16be')
-    oval(53, 71, 5, 7, '#ffae28')
-    oval(54, 66, 3, 7, '#ffce53')
-    oval(53, 72, 3, 5, '#fffece')
-  }
-
+  // The outer place settings are visible on wider displays.
   if (room === 0 || room === 8 || room === 9) {
-    bottle(-19, 60)
-    bottle(498, 59)
-    teacup(446, 103, false)
-  } else if (seaside) {
-    coconut(477, 104)
+    bottle(-38, 68)
+    bottle(552, 71)
   } else {
-    teapot(490, 99)
-    teacup(440, 114, [2, 3, 5].includes(room))
+    teapot(560, 103)
   }
-  sauce(44, 153)
+  sauce(-64, 185)
+  sauce(576, 208)
 
   if (room === 0 || room === 8 || room === 13) {
-    pepper(112, 174, -1)
-    pepper(95, 183, 1)
-    pepper(431, 151, 1)
+    pepper(7, 253, 1)
+    pepper(47, 258, -1)
   } else if (blossoms || seaside || room === 2) {
-    for (const [x, y] of [[93, 175], [108, 169], [114, 181], [440, 150]]) {
+    for (const [x, y] of [[18, 245], [28, 241], [42, 259], [480, 242]]) {
       const color = blossoms ? '#ffacaf' : '#eebd44'
       for (let i = 0; i < 5; i++) oval(x + 4 * Math.sin(i * 1.26), y + 3 * Math.cos(i * 1.26), 3, 2, color)
       oval(x, y, 2, 1, '#fff3ac')
     }
   }
-  sauce(498, 154)
-  for (let i = 0; i < 36; i++) {
-    const x = pick([70, 385]) + random(53)
+  for (let i = 0; i < 24; i++) {
+    const x = pick([70, 388]) + random(53)
     const y = random(126) + 151
     r(x, y + 1, 2, 1, '#360a19')
     r(x, y, 2, 1, pick(['#cf6925', '#d08e41', '#9f4037']))
   }
 
-  dish(51, 228, 66, 37, 11)
-  for (let i = 0; i < 6; i++) leaf(8 + i * 18, 221, 6 * i - 10, -18 + Math.abs(3 - i) * 5)
-  if (stage === 0 || stage === 6 || stage === 9 || stage === 27) {
-    for (let i = 0; i < 4; i++) beef(i * 20 + 7, 224 - i)
-    for (let i = 0; i < 4; i++) beef(i * 21 + 12, 246 - i)
-  } else if (kind === 'galaxy') {
-    drawFood(ctx, 'crab', 52, 213, 0, 1.55)
-    drawFood(ctx, 'shrimp', 17, 224, .36, 1.23)
-    drawFood(ctx, 'shrimp', 89, 224, -.82, 1.23)
-    for (let i = 0; i < 3; i++) drawFood(ctx, 'scallop', 21 + i * 31, 238 - 3 * Math.abs(i - 1), (i - 1) * .55, 1.12)
-  } else {
-    for (let i = 0; i < 3; i++) drawFood(ctx, items[1], 21 + i * 32, 212, (i - 1) * .38, 1.42)
-    for (let i = 0; i < 3; i++) drawFood(ctx, items[0], 16 + i * 34, 235, i * .26, 1.52)
-    drawFood(ctx, items[2], 46, 243, -.42, 1.12)
+  if (room === 11) {
+    // The candle sits beside the first plate on a little brass saucer.
+    glow(9, 76, 47, '#ff9717b5')
+    oval(10, 98, 13, 6, ink)
+    oval(10, 97, 12, 5, gold)
+    oval(10, 97, 10, 4, '#904225')
+    r(5, 76, 10, 21, '#cd6532')
+    r(6, 76, 7, 21, '#ffbd57')
+    r(7, 77, 3, 20, '#ffeb9f')
+    oval(10, 76, 5, 2, '#fff7c7')
+    r(10, 73, 1, 4, ink)
+    oval(10, 69, 3, 5, '#ffb136')
+    oval(10, 70, 2, 4, '#fffbd6')
   }
 
-  if ([1, 4, 7, 9, 10, 13].includes(room)) {
-    // A low bamboo steamer with two bands around the rim.
-    shadow(464, 242, 62, 35)
-    for (let j = 20; j >= 0; j--) oval(464, 217 + j, 63, 36, ink)
-    for (let j = 19; j >= 0; j--) {
-      oval(464, 217 + j, 61, 35, j % 12 < 4 ? '#803820' : '#cd7636')
-      oval(456, 217 + j, 49, 35, j % 12 < 4 ? '#b05427' : '#eb974a')
-    }
-    for (let i = -56; i <= 56; i += 19) {
-      const y = 217 + Math.round(35 * Math.sqrt(1 - (i / 61) ** 2))
-      r(464 + i, y, 2, 18, '#8a402b')
-      r(465 + i, y, 1, 17, '#fec570')
-    }
-    oval(464, 217, 62, 36, '#f6c172')
-    oval(464, 217, 58, 33, '#7e3726')
-    oval(464, 220, 55, 30, '#b76632')
-    for (let i = -48; i <= 48; i += 6) {
-      const w = Math.round(29 * Math.sqrt(1 - (i / 55) ** 2))
-      r(464 + i, 220 - w, 2, 2 * w, '#d89747')
-    }
-  } else {
-    dish(464, 221, 66, 37, 11)
+  // Lacquered chopsticks on a little porcelain rest beside the front plate.
+  shadow(486, 263, 12, 7)
+  oval(486, 260, 11, 6, ink)
+  oval(486, 260, 10, 5, '#726079')
+  oval(486, 258, 10, 4, '#f5d5ab')
+  for (const d of [-4, 4]) {
+    const x = 472 + d
+    line(x, 227, x + 56, 366, '#2a0d20aa', 5)
+    line(x, 224, x + 56, 363, ink, 5)
+    line(x + 1, 225, x + 57, 364, room ? frame : '#b33226', 3)
+    line(x + 1, 225, x + 57, 364, room ? gold : '#fc863b')
+    for (const i of [40, 44, 69, 73]) line(x + i * .4, 225 + i, x + i * .4 + 4, 224 + i, '#ffc352', 2)
   }
-  if (stage === 0) {
-    for (let i = 0; i < 6; i++) leaf(424 + i * 16, 217, 6 * i - 17, -23 + Math.abs(3 - i) * 5)
-    leaf(422, 228, -13, -22)
-    leaf(437, 232, -15, -34)
-    leaf(446, 235, 10, -38)
-    tofu(468, 196)
-    tofu(491, 204)
-    tofu(507, 216)
-    mushroom(456, 214)
-    mushroom(484, 223)
-    mushroom(455, 238)
-    mushroom(494, 236)
-  } else if (kind === 'galaxy') {
-    for (let i = 0; i < 5; i++) leaf(422 + i * 20, 215, (i - 2) * 6, -19)
-    for (let i = 0; i < 3; i++) drawFood(ctx, 'corn', 445 + i * 25, 207, i * .6, 1.23)
-    drawFood(ctx, 'bok', 431, 219, -.43, 1.48)
-    drawFood(ctx, 'bok', 442, 231, .11, 1.37)
-    mushroom(465, 220)
-    mushroom(493, 222)
-    mushroom(478, 235)
-  } else {
-    for (let i = 0; i < 4; i++) {
-      leaf(430 + i * 23, 215, 8 * i - 12, -18 + Math.abs(2 - i) * 4)
-      drawFood(ctx, items[3], 426 + i * 26, 208 - 3 * (i % 2), -.75 + i * .4, 1.2)
-    }
-    drawFood(ctx, items[4], 431, 221, -.45, 1.52)
-    drawFood(ctx, items[5], 468, 222, 1.2, 1.5)
-    drawFood(ctx, items[6], 501, 226, .3, 1.53)
-    drawFood(ctx, items[2], 447, 236, .25, 1.25)
-    drawFood(ctx, items[2], 482, 237, -.23, 1.25)
-  }
-
-  // Lacquered chopsticks on a little porcelain rest.
-  shadow(408, 264, 12, 7)
-  oval(408, 261, 11, 6, ink)
-  oval(408, 261, 10, 5, '#726079')
-  oval(408, 259, 10, 4, '#f5d5ab')
-  for (const offset of [0, 9]) {
-    const x = 371 + offset
-    const y = 235 - offset / 2
-    line(x, y, x + 114, y + 81, '#2a0d20aa', 5)
-    line(x, y - 4, x + 114, y + 77, ink, 5)
-    line(x + 1, y - 3, x + 115, y + 78, room ? frame : '#b33226', 3)
-    line(x + 1, y - 3, x + 114, y + 77, room ? gold : '#fc863b')
-    for (const i of [59, 63, 92, 96]) line(x + i, y - 1 + i * 0.71, x + i + 2, y - 4 + i * 0.71, '#ffc352', 2)
-  }
-
-  // Further place settings visible on wide or tall windows.
-  dish(-109, 176, 53, 31, 10)
-  for (let i = 0; i < 6; i++) leaf(-134 + i * 10, 174, 10 * i - 20, -22)
-  for (let i = 0; i < 3; i++) tofu(-133 + 24 * i, 171)
-  dish(622, 155, 55, 31, 10)
-  for (let i = 0; i < 3; i++) beef(582 + 21 * i, 152)
-  for (let i = 0; i < 3; i++) beef(595 + 21 * i, 167)
-  sauce(565, 235)
-  sauce(-62, 250)
-  pepper(107, 302, 1)
-  pepper(122, 318, 1)
-  dish(23, 343, 56, 31, 10)
-  for (let i = 0; i < 5; i++) mushroom(-8 + i * 15, 328 + (i % 2) * 18)
-  sauce(507, 328)
 
   const vignette = ctx.createRadialGradient(256, 138, 119, 256, 138, 384)
   vignette.addColorStop(0, '#2b071700')
@@ -876,7 +669,7 @@ function paintTavern(room, stage) {
   return canvas
 }
 
-export function drawTavern(ctx, t, width = 512, height = 288, region = 0, dish = 0) {
+export function drawTavern(ctx, t, width = 512, height = 288, region = 0, dish = 0, state = {}) {
   const room = region === 9 && dish ? 11 + dish : region
   const stage = region * 3 + dish
   if (backdrop?.stage !== stage) {
@@ -887,16 +680,7 @@ export function drawTavern(ctx, t, width = 512, height = 288, region = 0, dish =
   ctx.drawImage(backdrop, left + 200, 0, width, height, left, 0, width, height)
   ctx.save()
   if (room === 11) {
-    const { glow, r } = painting(ctx)
-    glow(53, 68, 34 + 3 * Math.sin(t * 8), '#ffce585f')
-    for (let i = 0; i < 3; i++) {
-      for (let j = 0; j < 24; j++) {
-        const h = (j + 7 * t + i * 11) % 24
-        ctx.globalAlpha = .32 * Math.sin(h / 24 * Math.PI)
-        r(432 + i * 8 + 2 * Math.sin(h * .31 + t * 2 + i), 112 - h, 2, 1, '#fff2ce')
-      }
-    }
-    ctx.globalAlpha = 1
+    painting(ctx).glow(10, 68, 27 + 3 * Math.sin(t * 8), '#ffce586f')
   }
   if (room === 0 || room === 2) for (const x of lampPosts) {
     if (x < left - 60 || x > left + width + 60) continue
@@ -917,4 +701,5 @@ export function drawTavern(ctx, t, width = 512, height = 288, region = 0, dish =
     ctx.fillRect(Math.round(i * 161 % 601 - 48 + Math.sin(phase * 7 + i) * 5), Math.round(falling ? phase * 67 : 77 - phase * 74), falling ? 2 : 1, 1)
   }
   ctx.restore()
+  drawTable(ctx, t, height, room, menu[stage].items, state)
 }

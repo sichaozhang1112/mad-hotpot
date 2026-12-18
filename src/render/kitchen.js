@@ -2,7 +2,7 @@ import { drawQinghaiChimney } from './pots/final-pots.js'
 import { drawUlaChimney } from './pots/south-pots.js'
 import { ctx, r, box, oval, text, spark, toolIcon, cream, green, gold, ink } from './art.js'
 import { drawFood } from './food.js'
-import { drawTavern } from './tavern.js'
+import { drawTavern, drawSip } from './tavern.js'
 import { drawPot, drawChimney, drawLip, drawSteam, brothColor } from './pots/pot.js'
 import { quality, instruction, heat, fishPosition } from '../game/game.js'
 import { foods } from '../game/menu.js'
@@ -55,20 +55,15 @@ function piece(g,p,t,playing) {
   const rate = motion[p.id]
   const pulse = p.frozen ? 0 : t
   const pose = rate ? round(2*sin(pulse*rate+phase)) : p.id==='star' && (pulse+phase)%3.1<.16 ? 1 : 0
-  const emerging = playing && p.cycle ? max(0,1-p.age*2.4) : 0
   const angle = p.angle + .09*sin(3*pulse+phase)
-  const y = p.y + (playing ? 0 : 1.6*sin(t*2.6+phase)) + 9*emerging**2
-  if (emerging) {
-    oval(p.x,p.y+3,round(16-9*emerging),4,'#ffda8670')
-    r(p.x+10,p.y+1-10*sin(emerging*Math.PI),2,2,cream)
-  }
+  const y = p.y + (playing ? 0 : 1.6*sin(t*2.6+phase))
   const shade = '#490d2073'
   oval(p.x,y+5,15,7,shade)
   if (p.lift > 0) {
     oval(p.x,y+7,16,7,'#e3f9ff')
     oval(p.x,y+7,14,6,'#7894a0')
   }
-  ctx.globalAlpha = (1-p.depth*.61)*(1-emerging)
+  ctx.globalAlpha = 1-p.depth*.61
   const cook = p.age < p.time ? p.age/p.time : min(2,1+(p.age-p.time)/(2.7*g.window))
   drawFood(ctx,p.id,p.x,y,angle,1.13-p.depth*.18,cook,pose)
   ctx.globalAlpha = 1
@@ -99,8 +94,8 @@ function fish(g,t) {
   drawFood(ctx,'fish',f.x,f.y,f.angle+.11*sin(t*16),1.1,0,round(2*sin(t*14)))
 }
 
-export function kitchen(g,t,w,h,dy,playing,focus) {
-  drawTavern(ctx,t,w,h,g.region,g.index % 3)
+export function kitchen(g,t,w,h,dy,playing,focus,table={}) {
+  drawTavern(ctx,t,w,h,g.region,g.index % 3,table)
   ctx.save()
   ctx.translate(0,dy)
   const { kind } = g.level
@@ -114,7 +109,7 @@ export function kitchen(g,t,w,h,dy,playing,focus) {
       r(x,129+cos(i*8)*28-a*34,2,3,'#fff28c')
     }
   }
-  const pieces = g.pieces.filter(p=>p.age>=0).sort((a,b)=>a.y-b.y)
+  const pieces = g.pieces.filter(p=>!p.entry || t>=p.entry.at).sort((a,b)=>a.y-b.y)
   for (const p of pieces) if (p.y < 131) piece(g,p,t,playing)
   if (g.index===6) drawChimney(ctx,t)
   if (g.index===22) drawUlaChimney(ctx,t)
@@ -124,14 +119,54 @@ export function kitchen(g,t,w,h,dy,playing,focus) {
   drawLip(ctx,kind,t,g.index)
   drawSteam(ctx,kind,t)
   if (playing) {
-    const extras = !Object.values(g.order).some(Boolean)
-    for (const p of pieces) if (g.order[p.id] || p===focus || extras) gauge(g,p)
+    for (const p of pieces) gauge(g,p)
     if (focus) for (const i of [-1,1]) for (const j of [-1,1]) {
       r(focus.x + i*17,focus.y + j*11,2,-j*5,cream)
       r(focus.x + i*17,focus.y + j*11,-i*4,2,cream)
     }
   }
   ctx.restore()
+  for (const p of g.pieces) {
+    if (!p.entry) continue
+    const {x,y,at,duration} = p.entry
+    const age = t-at
+    if (age < 0) {
+      const a = 1+age/duration
+      const f = a*a*(3-2*a)
+      const tx = x+(p.x-x)*f
+      const ty = y+(p.y+dy-y)*f - Math.min(49,duration*140)*sin(Math.PI*a)
+      drawFood(ctx,p.id,tx,ty,p.angle*f-.5*(1-f),1+.24*sin(Math.PI*a))
+    } else if (age < .42) {
+      splash(p.x,p.y+dy,age/.42,brothColor(kind,p.x,p.y,g.index))
+    } else delete p.entry
+  }
+  if (table.sip) drawSip(ctx,t,h,g.region,g.index%3,table.sip)
+}
+
+export function carriedFood(id,x,y,t) {
+  const bob = 1.2*sin(t*5)
+  oval(x,y+7,14,5,'#210f1c77')
+  drawFood(ctx,id,x,y-7+bob,.18*sin(t*4),1.2)
+  ctx.save()
+  ctx.translate(round(x),round(y-10+bob))
+  toolIcon(0,0,0,1)
+  ctx.restore()
+}
+
+function splash(x,y,f,broth) {
+  const radius=round(4+f*17)
+  ctx.globalAlpha=1-f
+  oval(x,y+4,radius,round(radius*.43),cream)
+  oval(x,y+4,radius-2,round(radius*.43)-1,broth)
+  for (let j=0;j<7;j++) {
+    const dx=x+cos(j*2.4)*19*f
+    const dy=y+sin(j*2.4)*8*f-(63-j*4)*f+81*f*f
+    if (dy<y+4) {
+      oval(dx,dy,1,2,broth)
+      r(dx,dy-1,1,1,cream)
+    }
+  }
+  ctx.globalAlpha=1
 }
 
 export function utensil(g,x,y,dy,tool,p,jab) {
@@ -155,40 +190,26 @@ export function utensil(g,x,y,dy,tool,p,jab) {
   text(s,p.x,ty,msg ? gold : colors[q])
 }
 
-export function feedback(events,t,dy,left) {
+export function feedback(events,t,dy) {
   for (const e of events) {
     const a = t-e.born
     const y = max(13,e.y + dy - 29 - a*26)
     ctx.globalAlpha = min(1,max(0,(1.2-a)*3))
     const c = e.sound === 'miss' ? '#ff998d' : e.sound==='perfect' ? green : gold
     // The tool pinches first. Beads fall back into the broth as the bite lifts.
-    if (a<.5) {
-      const f=a*2
-      const radius=round(4+f*17)
-      ctx.globalAlpha=1-f
-      oval(e.x,e.y+dy+4,radius,round(radius*.43),cream)
-      oval(e.x,e.y+dy+4,radius-2,round(radius*.43)-1,e.broth)
-      for (let j=0;j<7;j++) {
-        const x=e.x+cos(j*2.4)*19*f
-        const y=e.y+dy+sin(j*2.4)*8*f - (63-j*4)*f+81*f*f
-        if (y<e.y+dy+4) {
-          oval(x,y,1,2,e.broth)
-          r(x,y-1,1,1,cream)
-        }
-      }
-      ctx.globalAlpha=1
-    }
+    if (a<.5 && e.sound!=='click') splash(e.x,e.y+dy,a*2,e.broth)
     if (e.taken && a<.65) {
       const f=max(0,(a-.09)/.56)
-      const x=e.x+(left+14-e.x)*f*f
+      const x=e.x+(e.destX-e.x)*f*f
       const y=e.y+dy+(e.dest-e.y-dy)*f*f - min(53,e.y*.48)*sin(f*Math.PI)
-      if (e.sound !== 'miss') drawFood(ctx,e.id,x,y,e.angle+f*2,1.12-.55*f,1)
+      if (e.served) drawFood(ctx,e.id,x,y,e.angle+f*2,1.12-.55*f,1)
       else drawFood(ctx,e.id,e.x,e.y+dy+14*f,e.angle+f,1.1*(1-f),2)
     }
     for(let j=0;j<7;j++) {
       const d=10+27*a
       spark(e.x+cos(7*j)*d, e.y+dy+sin(7*j)*d-a*20,c,a<.45?1:0)
     }
+    ctx.font = '10px Pixel, monospace'
     const w = ctx.measureText(e.text).width + 10
     box(e.x-w/2,y-8,w,16,ink)
     text(e.text,e.x,y,c)
