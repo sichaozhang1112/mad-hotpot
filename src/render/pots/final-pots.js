@@ -1,4 +1,4 @@
-import { painting } from './painting.js'
+import { painting } from '../painting.js'
 
 const { abs, max, min, round, floor, sqrt, sin, cos, PI } = Math
 const ink = '#211321'

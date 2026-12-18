@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { foods, menu, regions, spoons } from '../menu.js'
-import { instruction, pick, quality, rating, roundFor, tick, toolFor, useTool } from '../game.js'
+import { foods, menu, regions, spoons } from '../src/game/menu.js'
+import { instruction, pick, quality, rating, roundFor, tick, toolFor, useTool } from '../src/game/game.js'
 
 const sticks = 0, skimmer = 1, spoon = 2
 const start = name => roundFor(menu.findIndex(level => level.name === name))

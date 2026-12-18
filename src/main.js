@@ -1,12 +1,12 @@
-import { brothColor } from './pot.js'
-import { canvas as pixels, ctx, r } from './art.js'
-import { canvas, ui, box, text, icon, star, cream, gold, green, ink, shade, present } from './interface.js'
-import { destination, trip, traveller } from './journey.js'
-import { kitchen, utensil, feedback } from './kitchen.js'
-import { drawFood, foodSize } from './food.js'
-import { tools, regions, foods, menu } from './menu.js'
-import { roundFor, rating, tick, pick, useTool, toolFor } from './game.js'
-import { drawWorld, nodes, provinceAt } from './world.js'
+import { brothColor } from './render/pots/pot.js'
+import { canvas as pixels, ctx, r } from './render/art.js'
+import { canvas, ui, box, text, icon, star, cream, gold, green, ink, shade, present } from './render/interface.js'
+import { destination, trip, traveller } from './map/journey.js'
+import { kitchen, utensil, feedback } from './render/kitchen.js'
+import { drawFood, foodSize } from './render/food.js'
+import { tools, regions, foods, menu } from './game/menu.js'
+import { roundFor, rating, tick, pick, useTool, toolFor } from './game/game.js'
+import { drawWorld, nodes, provinceAt } from './map/world.js'
 import { setAudio, sound } from './audio.js'
 
 const { max, min, round, floor, sin } = Math
@@ -145,8 +145,10 @@ function serve(which) {
 function title(game) {
   const x=orderX+8
   const {place,name}=game.level
-  text(pad2(game.index+1)+'   /   '+place,x,19,gold,'left',8)
-  text(name,x-1,39,cream,'left',19,true)
+  const opening = game===g && game.index===0
+  const chapter = pad2(game.index+1)+'  /  '+place
+  text(opening ? chapter+' · '+name : chapter,x,19,gold,'left')
+  text(opening ? '疯狂火锅' : name,x-1,39,cream,'left',19)
 }
 
 function orders() {
@@ -310,7 +312,7 @@ function mapScreen() {
   present(pad)
   shade(-pad,0,w,54,.77)
   shade(-pad,h,w,-40,.66)
-  text('火锅道场',256,off+18,cream,'center',15,true)
+  text('疯狂火锅',256,off+18,cream,'center',15,true)
   star(440,off+19,true,.87)
   text(progress.reduce((a,b)=>a+b,0)+' / 108',452,off+19,cream,'left')
   nodes.forEach(([x,y],i)=>{

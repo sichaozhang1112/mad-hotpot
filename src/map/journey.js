@@ -1,5 +1,5 @@
 import { nodes, provinceAt } from './world.js'
-import { ctx, r, oval, line } from './art.js'
+import { ctx, r, oval, line } from '../render/art.js'
 
 export function destination(i) {
   return [nodes[i][0]-16,nodes[i][1]+3]

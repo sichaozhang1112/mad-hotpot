@@ -1,4 +1,4 @@
-import { dividerX } from './game.js'
+import { dividerX } from '../../game/game.js'
 import * as south from './south-pots.js'
 import * as final from './final-pots.js'
 

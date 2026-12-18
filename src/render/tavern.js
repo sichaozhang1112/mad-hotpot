@@ -1,5 +1,5 @@
 import { drawFood } from './food.js'
-import { menu } from './menu.js'
+import { menu } from '../game/menu.js'
 import { painting } from './painting.js'
 
 const ink = '#281426'

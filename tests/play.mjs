@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { pathToFileURL } from 'node:url'
-import { menu } from '../menu.js'
-import { roundFor, tick } from '../game.js'
+import { menu } from '../src/game/menu.js'
+import { roundFor, tick } from '../src/game/game.js'
 
 const browser = await chromium.launch({channel:'chrome'})
 const errors = []
@@ -44,11 +44,11 @@ try {
   await step()
   await label('开 涮')
   await click(413,18)
-  await label('火锅道场')
+  await label('疯狂火锅')
   await click(118,76)
   await label('前往新疆维吾尔自治区')
   await step(24)
-  await label('火锅道场')
+  await label('疯狂火锅')
   await click(286,103)
   await label('前往北京')
   await step(30)
@@ -61,7 +61,8 @@ try {
     await click(380,232)
   }
   await click(291,232)
-  await label('麻辣火锅')
+  await label('疯狂火锅')
+  await label('01  /  成都 · 麻辣火锅')
   await click(467,18)
   await click(256,264)
   await step(19)

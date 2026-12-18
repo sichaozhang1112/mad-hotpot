@@ -1,4 +1,4 @@
-import { painting } from './painting.js'
+import { painting } from '../render/painting.js'
 import { provinces } from './map-data.js'
 
 // Centers of the little buildings. Neighbours in the Sichuan basin and the

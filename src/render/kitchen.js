@@ -1,11 +1,11 @@
-import { drawQinghaiChimney } from './final-pots.js'
-import { drawUlaChimney } from './south-pots.js'
+import { drawQinghaiChimney } from './pots/final-pots.js'
+import { drawUlaChimney } from './pots/south-pots.js'
 import { ctx, r, box, oval, text, spark, toolIcon, cream, green, gold, ink } from './art.js'
 import { drawFood } from './food.js'
 import { drawTavern } from './tavern.js'
-import { drawPot, drawChimney, drawLip, drawSteam, brothColor } from './pot.js'
-import { quality, instruction, heat, fishPosition } from './game.js'
-import { foods } from './menu.js'
+import { drawPot, drawChimney, drawLip, drawSteam, brothColor } from './pots/pot.js'
+import { quality, instruction, heat, fishPosition } from '../game/game.js'
+import { foods } from '../game/menu.js'
 
 const { sin, cos, round, min, max } = Math
 const colors = { raw:'#74cef7', good:gold, perfect:green, burnt:'#ff6256' }
