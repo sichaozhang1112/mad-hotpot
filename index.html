@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <title>沸腾！火锅道场 · Mad Hotpot</title>
+  <style>
+    @font-face{font-family:Pixel;src:url(assets/pixel.woff2) format("woff2")}
+    *{box-sizing:border-box}
+    html,body{margin:0;background:#180d1b;color:#ffe2a3;overflow:hidden;overscroll-behavior:none}
+    body{display:grid;place-content:center;width:100vw;height:100dvh;font:20px Pixel,monospace}
+    canvas{display:block;image-rendering:pixelated;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+    aside{display:none;text-align:center;font-size:16px;padding:24px 0}
+    @media (orientation:portrait){aside{display:block}}
+  </style>
+</head>
+<body>
+  <canvas aria-label="火锅道场。空格开涮，数字键一到三切换工具，点击食材捞取，按 Esc 暂停。"></canvas>
+  <aside>横屏游玩，能看清整口锅哦！</aside>
+  <script type="module" src="main.js"></script>
+</body>
+</html>
