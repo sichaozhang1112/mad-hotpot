@@ -52,7 +52,7 @@ export function useItem(g, wallet, id) {
     if (!sunk.length) return { ok: false, text: '没有沉底食材，保留大漏勺' }
     for (const p of sunk) {
       p.depth = 0
-      p.lift = 5
+      p.hold = p.lift = 5
     }
   }
   wallet[id]--

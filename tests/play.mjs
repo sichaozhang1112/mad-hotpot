@@ -4,6 +4,8 @@ import { pathToFileURL } from 'node:url'
 import { tableLayout } from '../src/render/table.js'
 import { menu } from '../src/game/menu.js'
 import { roundFor, tick, addFood } from '../src/game/game.js'
+import { kits } from '../src/game/skills.js'
+import { boils } from '../src/render/pots/boil.js'
 
 const browser = await chromium.launch({channel:'chrome'})
 const errors = []
@@ -242,8 +244,79 @@ try {
   await returning.page.keyboard.press('Enter')
   await returning.step()
   await returning.label('麻辣火锅')
+
+  // Previewing another pot must not bypass the campaign or change preferences on cancel.
+  await returning.click(176,264)
+  await returning.click(50,268)
+  await returning.click(146,268)
+  await returning.click(371,15)
+  await returning.label('麻辣火锅')
+  assert.equal((await returning.save()).boil,0)
+  await returning.click(176,264)
+  for (const [tab,entries] of [boils,kits].entries()) {
+    await returning.click(39+64*tab,15)
+    for (const [i,item] of entries.entries()) {
+      const labels=await returning.click(115+31*i,268)
+      assert.ok(labels.some(s=>s.includes(item.name)))
+      assert.ok(labels.some(s=>s.includes(item.detail)))
+    }
+  }
+  await returning.click(167,15)
+  await returning.label('章鱼仔')
+  await returning.click(256,268)
+  await returning.label('换锅 · 海鲜边炉')
+  await returning.click(231,15)
+  for(const name of ['炉火纯青','海味三鲜','时蔬拼盘']) {
+    await returning.click(182,147)
+    await returning.click(258,104)
+    await returning.step(38)
+    const labels=await returning.click(326,151)
+    assert.ok(labels.some(s=>s.startsWith(name+'  +60 分')),name+' at exactly four seconds')
+    await returning.click(165,268)
+  }
+  await returning.click(182,147)
+  await returning.step(40)
+  await returning.label('超时啦，点重试再来一次')
+  await returning.click(450,15)
+  await returning.label('星河流光')
+  await returning.label('麻辣火锅')
+  assert.equal((await returning.save()).boil,9)
+  assert.equal((await returning.save()).kit,9)
+  await returning.page.reload()
+  await returning.title()
+  await returning.click(127,247)
+  await returning.label('星河流光')
+  await returning.click(176,264)
+  await returning.label('10  浓汤慢鼓')
+
+  // Play the secret with real plates and an ordinary ticket queue. The shrimp
+  // is off the menu, so only two orders should complete when the bonus fires.
+  const fast=await openGame()
+  await fast.title()
+  await fast.click(127,211)
+  const model=roundFor(0)
+  async function dropAndWait(i,frames) {
+    const p=addFood(model,model.level.items[i])
+    await fast.click(plates[i].x,plates[i].y)
+    if(frames>1) await fast.step(frames-1)
+    for(let n=0;n<frames;n++) tick(model,.1)
+    return p
+  }
+  const shrimp=await dropAndWait(3,10)
+  const greens=await dropAndWait(1,30)
+  const roll=await dropAndWait(0,70)
+  for(const p of [roll,greens,shrimp]) {
+    await fast.click(p.x,p.y)
+    tick(model,.1)
+  }
+  await fast.label('出餐 2/3')
+  await fast.label('炉火纯青 +60 分 · 10 秒内出餐每份多 20 分')
+  await fast.label('出餐+20 10秒')
+  await fast.step(101)
+  assert.ok(!(await fast.step()).some(s=>s.startsWith('出餐+20')))
   assert.deepEqual(errors,[])
   console.log('Passed title menu, legacy continue, cancel and confirm reset, 36 recipes, map, pause, plate taps and drag, overlapping orders, drinks, rewards, shop, saved stock, hourglass, timeout, retry, resize.')
+  console.log('Passed 10 boiling modes, 10 utensil sets, preview isolation, saved preferences, 3 drills, and an off-menu combination from real plate clicks.')
 } finally {
   await browser.close()
 }

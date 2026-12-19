@@ -1,10 +1,11 @@
 import { drawFood } from '../food.js'
+import { drawBoil, drawSteam } from '../pots/pot.js'
 import { painting } from '../painting.js'
 
-const { PI, sin, cos, round, sqrt } = Math
+const { PI, sin, cos, round } = Math
 const ink = '#2c1021'
 const copper = ['#631320', '#99271a', '#d64819', '#f57822', '#ffb52d', '#ffdf63', '#fff4ae']
-const broth = ['#7f121f', '#ac111b', '#d8260d', '#f6440a', '#ff7918', '#ffb529']
+const broth = ['#7f121f', '#ac111b', '#d8260d']
 let vessel
 
 function pot() {
@@ -13,7 +14,7 @@ function pot() {
   canvas.height = 264
   const ctx = canvas.getContext('2d')
   ctx.imageSmoothingEnabled = false
-  const { oval, r, line, pick, random, glow } = painting(ctx)
+  const { oval, r, line, glow } = painting(ctx)
   const gleam = ctx.createLinearGradient(254, 0, 480, 0)
   const bands = [[0,1],[5,3],[8,4],[11,2],[17,1],[27,3],[31,5],[36,4],[38,2],[43,1],
     [49,2],[58,3],[61,2],[68,1],[77,0],[86,2],[92,4],[94,3],[98,1]]
@@ -79,27 +80,10 @@ function pot() {
     }
   }
 
-  for (let i = 0; i < 176; i++) {
-    const a = random(628) * .01, radius = sqrt(random(100) / 100)
-    const x = 367 + cos(a) * 95 * radius, y = 165 + sin(a) * 36 * radius
-    const w = 3 + random(8), h = 1 + random(3)
-    oval(x, y, w, h, pick([broth[1], broth[3], broth[4]]))
-    oval(x + 1, y, w - 2, h - 1, broth[2])
-  }
-  for (let i = 0; i < 312; i++) {
-    const a = random(628) * .01, radius = sqrt(random(100) / 100)
-    const x = 367 + cos(a) * 101 * radius, y = 165 + sin(a) * 40 * radius
-    if (i % 11) r(x, y, 1 + random(3), 1, pick([broth[1], broth[5], '#fff4a2', '#561422']))
-    else {
-      oval(x, y, 3, 2, '#386425')
-      oval(x, y - 1, 2, 1, '#b7d331')
-      r(x, y - 1, 1, 1, '#614022')
-    }
-  }
   return canvas
 }
 
-function simmer(ctx, t) {
+function simmer(ctx, t, mode) {
   const { oval, r, glow } = painting(ctx)
   for (let i = -4; i <= 4; i++) {
     const x = 367 + i * 13, y = 241 - round(.42 * i * i)
@@ -112,20 +96,7 @@ function simmer(ctx, t) {
     }
   }
   glow(367, 236, 65, '#ff861536')
-  for (let i = 0; i < 117; i++) {
-    const angle = i * 2.4
-    const radius = sqrt((i * 29 % 117) / 117)
-    const x = 367 + cos(angle) * 98 * radius + 2 * sin(i + t)
-    const y = 165 + sin(angle) * 38 * radius
-    const phase = (t * (.65 + i % 5 * .19) + i * .618) % 1
-    const a = round((1 + i % 5) * sin(PI * phase)), b = round(a * .55)
-    if (a < 1) continue
-    oval(x, y, a, b, broth[4])
-    oval(x, y - 1, a - 1, b - 1, broth[1])
-    r(x - a + 1, y - b, a, 1, '#ffec89')
-    if (phase > .8) r(x + a, y - 6 * sin((phase - .8) * PI * 5), 2, 2, '#ffac29')
-  }
-
+  drawBoil(ctx, 'spicy', t, mode, 0, 367, 165, 106, 43)
   for (const [id, x, y, angle, size] of [
     ['bok',323,141,-.35,1.2], ['lotus',355,146,.5,1.1], ['shrimp',426,147,.3,1.16],
     ['shiitake',301,159,.22,1.12], ['tofu',336,166,-.34,1], ['chili',445,168,.2,.77],
@@ -176,22 +147,6 @@ function sides(ctx) {
   }
 }
 
-function steam(ctx, t) {
-  const { r } = painting(ctx)
-  for (let i = 0; i < 12; i++) {
-    const age = (i * .618 + t * .36) % 1
-    const x = 287 + (i * 73 % 157), y = 143 - (i % 3) * 7
-    for (let j = 0; j < 18; j++) {
-      const u = 3 * j
-      const drift = 6 * sin(i * 5 + age * 7 - u * .11)
-      const width = round(1 + (3 + 4 * age) * sin(PI * j / 18))
-      ctx.globalAlpha = .22 * sin(PI * age) * sin(PI * j / 18)
-      r(x + drift - width, y + u - 91 * age, width * 2, 3, '#ffefd0')
-    }
-  }
-  ctx.globalAlpha = 1
-}
-
 function lift(ctx, t) {
   const { oval, r } = painting(ctx)
   const x = round(384 + 3 * cos(t * 1.56)), y = round(102 + 7 * sin(t * 2.1))
@@ -233,15 +188,15 @@ function lift(ctx, t) {
   }
 }
 
-export function drawFeast(ctx, t, off) {
+export function drawFeast(ctx, t, off, mode) {
   ctx.save()
   ctx.translate(0, off)
   ctx.imageSmoothingEnabled = false
   vessel ??= pot()
   ctx.drawImage(vessel, 0, 0)
-  simmer(ctx, t)
+  simmer(ctx, t, mode)
   sides(ctx)
-  steam(ctx, t)
+  drawSteam(ctx, 'spicy', t, mode, 367, 165, 106, 43)
   lift(ctx, t)
   ctx.restore()
 }

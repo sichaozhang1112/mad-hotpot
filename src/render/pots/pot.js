@@ -1,6 +1,8 @@
 import { dividerX } from '../../game/game.js'
 import * as south from './south-pots.js'
 import * as final from './final-pots.js'
+import { drift, prepareStock, renderLiquid, vapor } from './boil.js'
+export { boils } from './boil.js'
 
 const tau = Math.PI * 2
 const { sin, cos, round, sqrt, abs } = Math
@@ -624,7 +626,7 @@ function currents(c, kind, random) {
   }
 }
 
-function surface(kind, index) {
+function surface(kind, index, vesselKind) {
   const c = layer()
   let state = 73 + index * 131
   const random = () => (state = (state * 16807) % 2147483647) / 2147483647
@@ -667,7 +669,7 @@ function surface(kind, index) {
     rect(c, x, y, size + 1, size, p[i % 5 === 0 ? 0 : 3])
     if (i % 7 === 0) rect(c, x, y, size, 1, p[5])
   }
-  return c.canvas
+  return prepareStock(c, vesselKind, palette, broth(kind,360,131))
 }
 
 function partitions(c, kind, index) {
@@ -824,12 +826,13 @@ const garnishes = {
   jade: [pepper, mint], ice: [berry, chive], lava: [pepper, flakes], galaxy: [leaf, onion]
 }
 
-function season(c, kind, t) {
+function season(c, kind, t, stock, mode) {
   for (let i = 0; i < 37; i++) {
-    const angle = i * 2.4 + .05 * sin(t + i * 3.1) + .12 * cos(i * 5.7)
+    const angle = i * 2.4 + .12 * cos(i * 5.7)
     const r = .94 * sqrt((i + .5) / 37)
-    const x = round(256 + cos(angle) * r * 119 + sin(t * 2 + i) * 2)
-    const y = round(131 + sin(angle) * r * 70 + sin(t * 1.2 + i) * 1.5)
+    const pos = drift(stock, mode, t, 256 + cos(angle)*r*119, 131 + sin(angle)*r*70)
+    if (!pos) continue
+    const [x,y] = pos
     if ((kind === 'galaxy' || kind === 'ice') && i % 4 === 1) {
       const s = round(1 + sin(t * 4 + i))
       const p = soup[kind]
@@ -851,34 +854,9 @@ function season(c, kind, t) {
   }
 }
 
-function bubbles(c, kind, t) {
-  for (let i = 0; i < 103; i++) {
-    const angle = i * 2.4
-    const r = .97 - ((i * 73) % 99) ** 2 / 10200
-    const x = round(256 + cos(angle) * r * 119 + sin(t + i) * 2)
-    const y = round(131 + sin(angle) * r * 68)
-    const p = broth(kind, x, y)
-    const age = (t * (0.67 + (i % 5) * 0.31) + i * .27) % 1
-    if (age > .84) continue
-    const radius = round((1 + i % 4) * Math.min(1, 1.75 * age))
-    if (radius === 0) continue
-    const height = Math.ceil(radius * .67)
-    if (age < .61) {
-      oval(c, x, y, radius, height, p[4])
-      oval(c, x, y, radius - 1, height - 1, p[3])
-      rect(c, x - radius + 1, y - height + 1, 2, 1, p[5])
-      rect(c, x - 1, y - height, 2, 1, p[5])
-    } else {
-      const spread = radius + round((age - .6) * 9)
-      rect(c, x - spread, y, 2, 1, p[4])
-      rect(c, x + spread, y, 2, 1, p[4])
-      rect(c, x, y - spread - 1, 1, 2, p[5])
-    }
-  }
-}
-
 const vessels = new Map()
 const broths = new Map()
+let liquid, frame, pixels
 
 function cookware(kind, index) {
   if (!vessels.has(index)) {
@@ -892,7 +870,7 @@ function cookware(kind, index) {
   return vessels.get(index)
 }
 
-export function drawPot(c, kind, t, index) {
+export function drawPot(c, kind, t, index, boil = 0) {
   if (index >= 24) final.drawBody(c, index, t)
   else if (index >= 12) south.drawBody(c, index, t)
   else {
@@ -901,13 +879,34 @@ export function drawPot(c, kind, t, index) {
     if (![1, 6, 8, 9, 10, 11].includes(index)) flames(c, t)
     c.drawImage(pot.shell, 0, 0)
   }
-  const stock = localStock[index] ?? kind
-  if (!broths.has(index)) broths.set(index, surface(stock, index))
-  c.drawImage(broths.get(index), 0, 0)
-  season(c, stock, t)
-  bubbles(c, stock, t)
+  drawBoil(c, kind, t, boil, index)
   partitions(c, kind, index)
   if (kind === 'beijing') oval(c, 257, 134, 38, 21, '#69271785')
+}
+
+export function drawBoil(c, kind, t, mode = 0, index = 0, cx = 256, cy = 131, rx = 124, ry = 71) {
+  if (!liquid) {
+    const canvas = document.createElement('canvas')
+    canvas.width = 249
+    canvas.height = 143
+    liquid = canvas.getContext('2d')
+    frame = liquid.createImageData(canvas.width, canvas.height)
+    pixels = new Uint32Array(frame.data.buffer)
+  }
+  const flavor = localStock[index] ?? kind
+  const key = index + ':' + kind
+  if (!broths.has(key)) broths.set(key, surface(flavor, index, kind))
+  const stock = broths.get(key)
+  renderLiquid(stock, mode, t, pixels)
+  liquid.putImageData(frame, 0, 0)
+  liquid.save()
+  liquid.translate(-132,-60)
+  season(liquid, flavor, t, stock, mode)
+  liquid.restore()
+  c.save()
+  c.imageSmoothingEnabled = false
+  c.drawImage(liquid.canvas, cx-rx, cy-ry, rx*2+1, ry*2+1)
+  c.restore()
 }
 
 export function drawLip(c, kind, t, index) {
@@ -968,30 +967,14 @@ export function drawChimney(c, t) {
   c.restore()
 }
 
-export function drawSteam(c, kind, t) {
+export function drawSteam(c, kind, t, boil = 0, cx = 256, cy = 131, rx = 124, ry = 71) {
+  vapor(c, kind, t, boil, cx, cy, rx, ry)
   c.save()
-  const tint = kind === 'ice' ? '#e5f8ff' : '#fff4d9'
-  for (let i = 0; i < 14; i++) {
-    const x = 150 + i * 16
-    const y = 130 - arc(x - 256, 124, 63) + i % 3 * 7
-    const phase = t * .41 + i * .618
-    const age = phase % 1
-    const dx = 5 * sin(phase * 5 + i)
-    for (let j = 0; j < 22; j++) {
-      const rise = 83 * age - j * 2
-      if (rise < 0) break
-      const strength = sin(j * Math.PI / 22)
-      c.globalAlpha = .33 * sin(age * Math.PI) * strength
-      const w = round((1 + age * 6) * strength)
-      const drift = sin(rise * .16 + i + t * 2) * 5 + dx
-      rect(c, x + drift - w, y - rise, 2 * w + 1, 2, tint)
-    }
-  }
   if (kind === 'lava' || kind === 'galaxy' || kind === 'ice') {
     for (let i = 0; i < 22; i++) {
       const age = (t * (kind === 'lava' ? .67 : .32) + i * .43) % 1
-      const x = 153 + i * 10 + 7 * sin(i + t * 3)
-      const y = 124 - arc(x - 256, 125, 51) - 38 * age
+      const x = cx + (i - 10.3) * rx / 12.4 + 7 * sin(i + t * 3)
+      const y = cy - 7 - arc(x - cx, rx + 1, ry * .72) - 38 * age
       c.globalAlpha = sin(age * Math.PI)
       rect(c, x, y, 1, 3, soup[kind][5])
       if (kind !== 'lava') rect(c, x - 1, y + 1, 3, 1, soup[kind][5])

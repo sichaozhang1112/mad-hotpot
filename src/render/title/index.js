@@ -17,9 +17,9 @@ function option(label,y,active,disabled,t) {
   text(label,127,y-1,disabled?'#9b8790':cream,'center',20)
 }
 
-export function drawTitle(t,w,h,off,selected,checkpoint,confirming) {
+export function drawTitle(t,w,h,off,selected,checkpoint,confirming,mode) {
   drawTitleScene(ctx,t,w,h)
-  drawFeast(ctx,t,off)
+  drawFeast(ctx,t,off,mode)
   drawLogo(ctx,t,off)
   present((w-512)/2)
   option('新游戏',211+off,selected===0,false,t)

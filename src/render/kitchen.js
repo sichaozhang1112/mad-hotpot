@@ -94,12 +94,12 @@ function fish(g,t) {
   drawFood(ctx,'fish',f.x,f.y,f.angle+.11*sin(t*16),1.1,0,round(2*sin(t*14)))
 }
 
-export function kitchen(g,t,w,h,dy,playing,focus,table={}) {
+export function kitchen(g,t,w,h,dy,playing,focus,table={},boil=0) {
   drawTavern(ctx,t,w,h,g.region,g.index % 3,table)
   ctx.save()
   ctx.translate(0,dy)
   const { kind } = g.level
-  drawPot(ctx,kind,t,g.index)
+  drawPot(ctx,kind,t,g.index,boil)
   if (g.flare) {
     oval(256,131,122,69,'#ff602244')
     for(let i=0;i<17;i++) {
@@ -117,7 +117,7 @@ export function kitchen(g,t,w,h,dy,playing,focus,table={}) {
   for (const p of pieces) if (p.y >= 131) piece(g,p,t,playing)
   fish(g,t)
   drawLip(ctx,kind,t,g.index)
-  drawSteam(ctx,kind,t)
+  drawSteam(ctx,kind,t,boil)
   if (playing) {
     for (const p of pieces) gauge(g,p)
     if (focus) for (const i of [-1,1]) for (const j of [-1,1]) {
@@ -143,13 +143,13 @@ export function kitchen(g,t,w,h,dy,playing,focus,table={}) {
   if (table.sip) drawSip(ctx,t,h,g.region,g.index%3,table.sip)
 }
 
-export function carriedFood(id,x,y,t) {
+export function carriedFood(id,x,y,t,kit=0) {
   const bob = 1.2*sin(t*5)
   oval(x,y+7,14,5,'#210f1c77')
   drawFood(ctx,id,x,y-7+bob,.18*sin(t*4),1.2)
   ctx.save()
   ctx.translate(round(x),round(y-10+bob))
-  toolIcon(0,0,0,1)
+  toolIcon(0,0,0,1,kit,t)
   ctx.restore()
 }
 
@@ -169,10 +169,10 @@ function splash(x,y,f,broth) {
   ctx.globalAlpha=1
 }
 
-export function utensil(g,x,y,dy,tool,p,jab) {
+export function utensil(g,x,y,dy,tool,p,jab,t) {
   ctx.save()
   ctx.translate(round(x),round(y+dy+5*sin(Math.PI*jab*2)*-1))
-  toolIcon(tool,0,0,sin(jab*Math.PI))
+  toolIcon(tool,0,0,sin(jab*Math.PI),g.kit,t)
   ctx.restore()
   if (!p) return
   const msg = instruction(g,p,tool)
@@ -198,12 +198,19 @@ export function feedback(events,t,dy) {
     const c = e.sound === 'miss' ? '#ff998d' : e.sound==='perfect' ? green : gold
     // The tool pinches first. Beads fall back into the broth as the bite lifts.
     if (a<.5 && e.sound!=='click') splash(e.x,e.y+dy,a*2,e.broth)
+    if (e.secret) {
+      for (let i=0;i<16;i++) {
+        const angle=i*Math.PI/8+a
+        const distance=12+43*(1-Math.exp(-a*5))
+        spark(e.x+cos(angle)*distance,e.y+dy+sin(angle)*distance*.65-a*9,i%2?gold:cream,a<.5?2:1)
+      }
+    }
     if (e.taken && a<.65) {
       const f=max(0,(a-.09)/.56)
       const x=e.x+(e.destX-e.x)*f*f
       const y=e.y+dy+(e.dest-e.y-dy)*f*f - min(53,e.y*.48)*sin(f*Math.PI)
       if (e.served) drawFood(ctx,e.id,x,y,e.angle+f*2,1.12-.55*f,1)
-      else drawFood(ctx,e.id,e.x,e.y+dy+14*f,e.angle+f,1.1*(1-f),2)
+      else drawFood(ctx,e.id,e.x,e.y+dy+14*f,e.angle+f,1.1*(1-f),e.secret ? 1 : 2)
     }
     for(let j=0;j<7;j++) {
       const d=10+27*a

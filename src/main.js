@@ -1,11 +1,14 @@
-import { brothColor } from './render/pots/pot.js'
+import metadata from '../package.json' with { type:'json' }
+import { kits } from './game/skills.js'
+import { workshop, drawWorkshop, cycle } from './render/workshop.js'
+import { brothColor, boils } from './render/pots/pot.js'
 import { canvas as pixels, ctx, r } from './render/art.js'
 import { canvas, ui, box, text, icon, star, cream, gold, green, ink, shade, present } from './render/interface.js'
 import { destination, trip, traveller } from './map/journey.js'
 import { kitchen, utensil, carriedFood, feedback } from './render/kitchen.js'
 import { drawFood } from './render/food.js'
 import { tools, regions, foods, menu } from './game/menu.js'
-import { roundFor, rating, tick, pick, addFood, useTool, toolFor } from './game/game.js'
+import { roundFor, rating, tick, pick, addFood, useTool, toolFor, cookSeconds } from './game/game.js'
 import { drawTitle } from './render/title/index.js'
 import { drawWorld, nodes, provinceAt } from './map/world.js'
 import { tableLayout } from './render/tavern.js'
@@ -15,24 +18,31 @@ import { newWallet, reward, sip, buy, useItem } from './game/shop.js'
 import { setAudio, sound } from './audio.js'
 
 const { max, min, round, floor, sin } = Math
+const version = 'v'+metadata.version
+const reviewing = document.body.hasAttribute('data-review')
 const saveKey = 'mad-hotpot-v1'
+let boil=0, kit=0, study
 let hasSave = false
 let wallet = newWallet()
 let progress = menu.map(() => 0), muted = false, storageWarning = false
 try {
-  const saved = JSON.parse(localStorage.getItem(saveKey))
+  const saved = !reviewing && JSON.parse(localStorage.getItem(saveKey))
   if (saved) {
     muted = !!saved.muted
+    if (Number.isInteger(saved.boil) && boils[saved.boil]) boil=saved.boil
+    if (Number.isInteger(saved.kit) && kits[saved.kit]) kit=saved.kit
     wallet = newWallet(saved.wallet)
     progress = progress.map((_,i) => [1,2,3].includes(saved.stars?.[i]) ? saved.stars[i] : 0)
     hasSave = saved.started === true || progress.some(Boolean) || Object.values(wallet).some(Boolean)
   }
 } catch { storageWarning = true }
 function save() {
-  try { localStorage.setItem(saveKey,JSON.stringify({ muted, stars:progress, wallet, started:hasSave })) }
+  if (reviewing) return
+  try { localStorage.setItem(saveKey,JSON.stringify({ muted, boil, kit, stars:progress, wallet, started:hasSave })) }
   catch { storageWarning = true }
 }
 function unlocked() {
+  if (reviewing) return menu.length-1
   const i = progress.findIndex(n => n !== 3)
   return i === -1 ? menu.length-1 : i
 }
@@ -89,7 +99,7 @@ function smallButton(x,y,id,label,fn) {
 }
 
 function music() {
-  setAudio(!muted && !document.hidden && overlay !== 'pause',preview?.region ?? g?.region ?? 0)
+  setAudio((!reviewing || navigator.userActivation?.hasBeenActive) && !muted && !document.hidden && overlay !== 'pause',preview?.region ?? g?.region ?? 0)
 }
 function toggleMute() {
   muted = !muted
@@ -127,12 +137,13 @@ function titleScreen() {
     const bounds=reset ? [164+i*98,165+off,86,26] : [62,196+i*36+off,130,30]
     area(...bounds,()=>selectTitle(i))
   }
-  drawTitle(t,w,h,off,titleChoice,checkpoint,reset)
+  drawTitle(t,w,h,off,titleChoice,checkpoint,reset,boil)
+  if (!reset) text(version,501+pad,h-11,'#e4c7ad','right')
 }
 
 function load(index) {
   if (index>unlocked()) return
-  g = roundFor(index)
+  g = roundFor(index,kit)
   standing = g.region
   location = destination(standing)
   walk = null
@@ -187,6 +198,18 @@ function back() {
 function say(message) {
   notice = message
   noticeUntil = t+2
+}
+
+function openWorkshop() {
+  study=workshop(boil,kit,g.index)
+  openPanel('studio')
+}
+
+function applyWorkshop() {
+  kit=study.kit
+  boil=study.boil
+  save()
+  load(reviewing ? study.index : g.index)
 }
 
 function openShop() {
@@ -244,19 +267,15 @@ function serve(which) {
   const numbers=g.tickets.map(ticket=>ticket.number)
   const e=useTool(g,p,which)
   if (!e) return
-  sound(e.sound)
+  sound(e.secret?'secret':e.sound)
   const destX=ticketX(orderX,numbers.indexOf(e.ticket))
   effects.push({...e,broth:brothColor(g.level.kind,p.x,p.y,g.index),x:p.x,y:p.y,angle:p.angle,id:p.id,born:t,destX,dest:30})
-  if (e.completed && !g.ended) say('第 '+e.ticket+' 单已出餐')
+  if (e.secret) say(e.secret.name+' +60 分 · '+e.secret.text)
+  else if (e.completed && !g.ended) say('第 '+e.ticket+' 单已出餐')
   if (g.ended) finish()
 }
 
 function advance(dt) {
-  if (g.chill>0) {
-    const stopped=min(dt,g.chill)
-    g.chill-=stopped
-    dt-=stopped
-  }
   const late=g.late
   const upcoming=g.queue[0]
   tick(g,dt)
@@ -284,18 +303,15 @@ function hint() {
   if (g.flare) return '火力全开！升温加速'
   if (pieces.some(p=>p.frozen)) return '用汤勺点击冰块解冻'
   if (g.fish?.mud>.55 && !g.fish.stunned) return '漏勺拍鱼，让汤变清'
-  if (!pieces.length && g.tickets.length) {
-    const id=g.tickets[0].items[0]
-    const [name,seconds]=foods[id]
-    return '点盘子下'+name+'，约煮 '+seconds+' 秒'
-  }
-  if (tool===1) return '点食材托住五秒，再切工具捞取'
+  const tipFor=id=>'点盘子下'+foods[id][0]+'，约煮 '+cookSeconds(g,id)+' 秒'
+  if (!pieces.length && g.tickets.length) return tipFor(g.tickets[0].items[0])
+  if (tool===1) return kits[kit].extra?'一次托住最多三份，七秒内换工具捞取':'点食材托住五秒，再切工具捞取'
   if (tool===2) return '可捞丸子、豆腐、水饺和蛋'
   if (order.crab) return '漏勺托住大蟹，再用筷子夹'
   if (!g.tickets.length) return '下一单还在路上，可以提前下锅'
   if (index===0) {
     const id=g.tickets[0].items[0]
-    if (!pieces.some(p=>p.id===id)) return '点盘子下'+foods[id][0]+'，约煮 '+foods[id][1]+' 秒'
+    if (!pieces.some(p=>p.id===id)) return tipFor(id)
     if (order.beef) return '等蓝条变绿，再点肥牛卷出餐'
     if (order.bok) return '青菜变绿再捞，花菇可以先下锅'
     return '捞出绿条花菇，变红就煮老了'
@@ -322,6 +338,8 @@ function hud(hover,needs) {
     smallButton(right-49,8,muted?'muted':'audio',muted?'打开声音':'关闭声音',toggleMute)
     smallButton(right-23,8,'help','玩法',()=>openPanel('pause'))
     const y=h-36
+    button(145,y,62,'试锅间',openWorkshop)
+    text(kits[kit].name,336,y+12,gold)
     const startHover=area(215,y,82,24,begin,'开涮')
     box(215,y,82,24,startHover?'#fffdf4':'#f7e9cd',1.2)
     text('开 涮',248,y+12,ink)
@@ -330,6 +348,10 @@ function hud(hover,needs) {
     drawOrders(g,orderX,right,t)
     text(clock(g.left),256,18,g.left<=10?'#ffac84':cream,'center',15)
     text(g.score+' / '+g.target,256,34,gold)
+    const active=[]
+    if(g.boost.float>g.elapsed) active.push('上浮 '+Math.ceil(g.boost.float-g.elapsed)+'秒')
+    if(g.boost.extra>g.elapsed) active.push('出餐+20 '+Math.ceil(g.boost.extra-g.elapsed)+'秒')
+    if(active.length) text(active.join('  '),right-10,50,green,'right')
     smallButton(right-23,8,'pause','暂停',()=>openPanel('pause'))
     const y=h-33
     drawSupplies(g,wallet,y,area,supply,t)
@@ -397,14 +419,15 @@ function pausePanel() {
 function results() {
   const won = rating(g)===3
   const last = won && g.index===menu.length-1
+  const mastered = last && progress.every(n=>n===3)
   const y = off+44
   dim()
   box(120,y,272,200,'#211d1bf7',4)
-  text(last?'火锅大宗师':won?'三星通关':g.completed===g.total?'火候差一点':'时间到啦',256,y+24,gold,'center',20)
+  text(mastered?'火锅大宗师':won?'三星通关':g.completed===g.total?'火候差一点':'时间到啦',256,y+24,gold,'center',20)
   for (let i=0;i<3;i++) star(211+42*i,y+56,i<rating(g),3)
   text('得分 '+g.score+' / '+g.target+'    完美 '+g.perfects+' 次    最高连击 '+g.bestCombo,256,y+91)
   const rest = g.total-g.completed
-  text(last?'十二道馆全部点亮，收齐 108 颗星！':won?'解锁下一锅  '+menu[g.index+1].name:
+  text(mastered?'十二道馆全部点亮，收齐 108 颗星！':won && reviewing?'本次试玩不写入存档':won?'解锁下一锅  '+menu[g.index+1].name:
     rest?'还差 '+rest+' 单，试试多份同煮':'已全部出餐，火候再准一些就能三星',256,y+111,won?green:gold)
   if (paid) {
     drawCoin(193,y+131)
@@ -412,6 +435,7 @@ function results() {
     button(291,y+120,52,'小铺',openShop)
   }
   if (storageWarning) text('浏览器不允许存储，本次进度只在当前页面有效',256,y+148)
+  else if (g.found.length) text('隐藏拼盘 '+g.found.length+' 份   额外 +'+60*g.found.length+' 分',256,y+148,green)
   button(133,y+157,74,'道馆地图',()=>openPanel('map'))
   button(219,y+157,74,'再来一锅',()=>load(g.index))
   button(305,y+157,74,last?'看图鉴':won?'下一关':'查看指南',()=>{
@@ -524,10 +548,13 @@ function draw(now) {
   const inPot = Math.hypot((px-256)/133,(py-131-dy)/80)<1
   const target = playing && !overlay && !held && inPot ? pick(g,px,py-dy,tool) : null
   const focus = target?.entry?.at>t ? null : target
-  if (scene==='title') titleScreen()
+  if (overlay==='studio') {
+    drawWorkshop(study,t,w,h,area,button,applyWorkshop,back)
+    text(version,302,15,'#d0b7a5')
+  } else if (scene==='title') titleScreen()
   else if (overlay==='map') mapScreen()
   else if (preview) {
-    kitchen(preview,t,w,h,dy,false,null)
+    kitchen(preview,t,w,h,dy,false,null,{},boil)
     present(pad)
     gallery()
   } else {
@@ -535,16 +562,16 @@ function draw(now) {
     const sipPhase=t-sipStart
     const table={hover,held:held?.index ?? -1,needed:needs,active:playing,full:!g.emptyCup,
       sip: sipPhase>0 && sipPhase<1 ? sipPhase : 0}
-    kitchen(g,t,w,h,dy,playing,focus,table)
+    kitchen(g,t,w,h,dy,playing,focus,table,boil)
     effects = effects.filter(e=>t-e.born<1.2)
     feedback(effects,t,dy)
     if (!overlay && scene!=='end') {
-      if (held) carriedFood(g.level.items[held.index],px,py,t)
+      if (held) carriedFood(g.level.items[held.index],px,py,t,kit)
       else if (inPot) {
         const jab=max(0,1-(t-poke)*3.8)
-        utensil(g,px,py-dy,dy,jab?actionTool:tool,jab?null:focus,jab)
+        utensil(g,px,py-dy,dy,jab?actionTool:tool,jab?null:focus,jab,t)
       }
-      else if (scene==='ready' && hover<0) utensil(g,304,132+sin(t*2)*2,dy,tool,null,0)
+      else if (scene==='ready' && hover<0) utensil(g,304,132+sin(t*2)*2,dy,tool,null,0,t)
     }
     present(pad)
     if (overlay==='shop') {
@@ -622,6 +649,17 @@ canvas.addEventListener('lostpointercapture',e=>{
 })
 window.addEventListener('keydown',e=>{
   if (e.repeat) return
+  if (overlay==='studio') {
+    if (e.key==='Escape') back()
+    else if (e.key==='Enter') applyWorkshop()
+    else if (e.key==='ArrowLeft' || e.key==='ArrowRight') cycle(study,e.key==='ArrowLeft'?-1:1)
+    else if (study.page<2 && /^[0-9]$/.test(e.key)) study[study.page?'kit':'boil']=(Number(e.key)+9)%10
+    else if (e.key.toLowerCase()==='m') toggleMute()
+    else return
+    e.preventDefault()
+    actions=[]
+    return
+  }
   if (scene==='title') {
     if (e.key==='Escape' && overlay==='reset') selectTitle(0)
     else if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)) {
@@ -654,4 +692,8 @@ document.addEventListener('visibilitychange',()=>{
 })
 window.addEventListener('resize',resize)
 resize()
+if (reviewing) {
+  load(0)
+  openWorkshop()
+}
 document.fonts.load('10px Pixel').then(()=>requestAnimationFrame(draw))

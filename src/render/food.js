@@ -18,7 +18,10 @@ const ramps = {
   yolk: 'bb3317 f2630f ff8f13 ffb70e ffde3d',
   white: 'bc6963 eda577 ffdbad fff5da fffff3',
   pepper: '740d33 b70d2c ea1620 ff3d17 ff8b4b',
-  violet: '391548 6b2279 a943ac d069d4 ffabe3',
+  octopus: 'b86c50 e1ae93 f8dec4 fff4e3 fffff6',
+  underside: '97482a d98865 f3bea1 ffe6bf fffde5',
+  cup: 'ba5936 f7af7e ffe4bb fff6d6 fffff2',
+  pupil: '170e08 20100b 2c150e 31170b 442416',
   sucker: '7d2859 b6407d ff7bb4 ffbcb7 ffe9de',
   rose: '8a1631 c93350 ed5b74 ff9292 ffbaa4',
   wheat: 'ab4631 df7730 ffb339 ffdf73 fff8bd',
@@ -43,7 +46,8 @@ const simmered = {
   gold: 'ab2924 f16b0c ffa40a ffd416 fff36a',
   pepper: '5e0823 ae092e e30c25 f5270c ff7125',
   white: 'a45654 e29265 ffc080 ffe7b9 fffeda',
-  violet: '481237 872361 cd4993 ea63ba ff92ce',
+  octopus: '75160c a6280e d7390d f34a13 ff8a39',
+  underside: '9c3917 cf622c f99f5c ffca8e ffeed5',
   rose: '7b2537 a54442 c06659 e09176 f5b294',
   wheat: '8d3326 d36524 f7a939 ffcd63 ffe99e',
   roast: '532131 7b2a29 af4a1c db7824 ffc562',
@@ -264,23 +268,41 @@ const recipes = {
   },
 
   octopus(stamp, pose) {
-    for (let i = 0; i < 8; i++) {
-      const a = (i + 0.5) * Math.PI / 4 + pose*.055*(i%2?1:-1)
-      const x = Math.cos(a), y = Math.sin(a)
-      stamp(9 * x, 9 * y, -6, 7, 3, 3, 'violet', a)
-      stamp(14 * x - 2 * y, 14 * y + 2 * x, -5+pose*Math.sin(i), 3, 4, 3, 'violet', a)
-      stamp(14 * x - 4 * y, 14 * y + 4 * x, -3+pose*Math.sin(i), 2, 2, 2, 'sucker')
+    // Four pairs fan out at different depths. The tips turn back toward the
+    // mantle, exposing the pale inner flesh and rows of raised suction cups.
+    const arms = [
+      [[4,-2,-3], [7,-6,-4], [11,-9,-3], [13,-13,1], [11,-15,2], [9,-13,1]],
+      [[5,0,-3], [10,-1,-4], [15,-2,-4], [18,-3,-1], [18,-5,2], [16,-6,1]],
+      [[4,3,-2], [8,4,-4], [12,7,-6], [16,9,-7], [18,11,-4], [18,10,-2]],
+      [[2,4,-2], [3,7,-5], [7,11,-6], [7,16,-5], [4,18,-2], [2,16,-2]],
+    ]
+    for (const s of [-1, 1]) for (const [i, path] of arms.entries()) {
+      const cups = []
+      for (let j = 0; j <= 15; j++) {
+        const k = Math.min(4, Math.floor(j / 3))
+        const f = j / 3 - k
+        const [x, y, z] = path[k].map((v, axis) => v + (path[k + 1][axis] - v) * f)
+        const u = j / 15
+        const wave = pose * u * u * (i % 2 ? s : -s)
+        const a = s * (x + wave * .8), b = y + wave * .6, h = z - wave
+        const radius = 2.55 - 1.38 * u
+        stamp(a, b, h, radius, radius, radius, (_, v, w) => v > .5 || w < -.4 ? 'underside' : 'octopus')
+        if (j === 6 || j === 10) cups.push([Math.round(a), Math.round(b), Math.round(h + radius)])
+      }
+      for (const [a, b, h] of cups) {
+        stamp(a, b, h, 1.55, 2, 1.2, 'cup')
+        stamp(a, b, h + 1, .9, 1, .5, 'octopus')
+      }
     }
-    stamp(0, 0, 3, 10, 10, 10, 'violet')
+    stamp(0, 1, -2, 7, 6, 4, 'underside')
+    stamp(0, -2, 5, 9.3 - pose * .17, 8.7, 9.7 + pose * .23, 'octopus')
     for (const s of [-1, 1]) {
-      stamp(s * 4, 7, 6, 1.8, 2.7, 2.4, 'eye')
-      stamp(s * 4, 8, 8, 0.8, 1.6, 1, 'glint')
-      stamp(s * 7, 7, 3, 2, 2, 1, 'sucker')
+      stamp(4 * s, 5.5, 6.5, 1.85, 2, 2.4, 'pupil')
+      stamp(4 * s - .8, 5.6, 8, .85, 1.5, 1, 'glint')
     }
-    stamp(0, 10, 3, 3, 2, 2, 'sucker')
-    stamp(0, 11, 4, 1.4, 1.2, 1, 'eye')
-    stamp(-4, -2, 12, 2, 1.3, 1, 'glint')
-    stamp(-1, -4, 12, 1, 1, 1, 'sucker')
+    stamp(-4, -4, 13.6, 2.6, 1.5, 1.1, 'glint', -.55)
+    stamp(-6, -.6, 12, 1.25, 1.3, .9, 'glint')
+    stamp(0, -4, 14, .9, 1, .9, 'glint')
   },
 
   star(stamp, pose) {
@@ -618,11 +640,11 @@ const palettes = [0, 1, 2, 3, 4].map(stage => {
     colors[material] = ramp.split(' ').map((raw, i) => {
       const rgb = [0, 2, 4].map(offset => {
         const channel = hex => parseInt(hex.slice(offset, offset + 2), 16)
-        const t = Math.min(1, stage / 2)
+        const t = material === 'octopus' && stage === 1 ? .72 : Math.min(1, stage / 2)
         const value = channel(raw) * (1 - t) + channel(done[i]) * t
         return value * (1 - Math.max(0, stage - 2) * (offset ? 0.25 : 0.15))
       })
-      return [...rgb, 255]
+      return [...rgb, material === 'octopus' && !stage ? 228 + i * 6 : 255]
     })
   }
   return colors
@@ -665,7 +687,7 @@ function render(id, direction, stage, pose) {
   canvas.height = bottom - top + 3
   const ctx = canvas.getContext('2d')
   const image = ctx.createImageData(canvas.width, canvas.height)
-  const ink = [54, 13, 32, 255]
+  const ink = id === 'octopus' ? [61, 24, 12, 255] : [54, 13, 32, 255]
   for (let y = 0; y < canvas.height; y++) {
     for (let x = 0; x < canvas.width; x++) {
       const i = (y + top - 1 + origin) * width + x + left - 1 + origin

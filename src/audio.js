@@ -89,6 +89,7 @@ export function setAudio(enabled, area = 0) {
 }
 
 const chimes = {
+  secret: [0, 7, 12, 16, 19, 24],
   start: [0, 4, 7, 12], good: [4, 7], perfect: [7, 12, 16],
   win: [0, 4, 7, 9, 12, 16, 19, 24], lose: [4, 2, -3, -5], ice: [16, 19, 24, 28]
 }

@@ -1,5 +1,6 @@
 import { ui, box, text, cream, gold, green, ink } from './interface.js'
 import { drawFood, foodSize } from './food.js'
+import { cookSeconds } from '../game/game.js'
 import { foods } from '../game/menu.js'
 import { refillCost } from '../game/shop.js'
 
@@ -43,14 +44,15 @@ export function drawOrders(g,left,right,t) {
 
 export function plateLabels(g,layout,hover,needs,active) {
   layout.plates.forEach(({x,y,rx,ry},i)=>{
-    const [name,seconds]=foods[g.level.items[i]]
+    const id=g.level.items[i]
+    const name=foods[id][0], seconds=cookSeconds(g,id)
     if (hover===i) {
-      const w=name.length*10+35
+      const w=name.length*10+45
       box(x-w/2,y-ry-12,w,15,'#1d1017eb')
       text(name+' '+seconds+'秒',x,y-ry-5,cream)
     } else if (active && needs[i]) {
       const count=needs[i]>1?' ×'+needs[i]:''
-      const w=28+count.length*5
+      const w=18+(String(seconds).length+count.length)*5
       const cx=x+(i<4?1:-1)*(rx-10)
       box(cx-w/2,y+ry-10,w,14,'#22161bef')
       text(seconds+'秒'+count,cx,y+ry-3,gold)
