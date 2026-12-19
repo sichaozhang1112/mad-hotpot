@@ -85,7 +85,7 @@ function demoPot(w,t,h,pad,off,dt) {
     }
     for(const p of g.pieces) {
       if(!divided) p.n=Math.floor(p.n*8/5)
-      p.age=p.time*.8
+      p.age=p.time
     }
   }
   const g=w.demo
@@ -124,7 +124,7 @@ function bench(w,t,h,pad,off,octopus) {
       oval(x,150,49,25,'#315675')
       oval(x,150,46,23,'#ffedc5')
       oval(x,154,42,16,'#d6b47b')
-      drawFood(ctx,'octopus',x,134+2*Math.cos(phase),.22*Math.sin(t*1.5),2.75,[0,.5,1][i],Math.round(2*Math.sin(t*5)))
+      drawFood(ctx,'octopus',x,134+2*Math.cos(phase),.22*Math.sin(t*1.5),2.75,i,Math.round(2*Math.sin(t*5)))
     } else {
       oval(x-26,176,34,7,'#200e1980')
       ctx.save()

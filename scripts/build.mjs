@@ -23,9 +23,9 @@ async function gamePage(debug) {
   if (!debug) {
     // Inspect only modules that survived tree shaking. esbuild escapes Chinese strings.
     const inputs = Object.values(js.metafile.outputs).flatMap(output=>Object.keys(output.inputs))
-    const module = inputs.find(path=>/(^|\/)(workshop|review|debug|playtest)(\/|\.)/i.test(path))
+    const module = inputs.find(path=>path.startsWith('design/') || /(^|\/)(workshop|review|debug|playtest)(\/|\.)/i.test(path))
     const source = page + code.replace(/\\u([0-9a-f]{4})/gi,(_,hex)=>String.fromCharCode(parseInt(hex,16)))
-    const marker = source.match(/__(REVIEW|TEST)__|\breview\b|workshop|playtest|debug|test[-_]?mode|测试模式|开发调试|试锅间|火候试锅|章鱼火候|试玩币|应用并试玩|连捞练习|动效图鉴|自动演示|本次试玩不写入存档/i)
+    const marker = source.match(/__(REVIEW|TEST)__|\breview\b|workshop|playtest|debug|test[-_]?mode|测试模式|开发调试|试锅间|火候试锅|章鱼火候|食材火候对照|调色稿|上下对照|试玩币|应用并试玩|连捞练习|动效图鉴|自动演示|本次试玩不写入存档/i)
     if (module || marker) throw new Error('正式版含调试内容，已停止打包 '+(module || marker[0]))
   }
   return page

@@ -1,0 +1,881 @@
+{
+  "shrimp": {
+    "shell": [
+      "26323d 375460 62868b 95b7b1 dce9ce",
+      "754342 a65b4b d78b6d ffb286 ffe5bb",
+      "8e1918 c52c11 f44a13 ff8528 ffc957",
+      "801218 b32214 da3417 f45917 ff9236",
+      "571c1f 862a1c a84220 c66329 de8e47"
+    ],
+    "band": [
+      "4b5867 738a93 99b7b3 c3d7ca fff6e0",
+      "91524e c98b78 eca37d ffc29b ffe8c1",
+      "bf4b25 ec8653 ffbe7e ffe6ae ffffde",
+      "9d3621 c65b36 f58d4e faab6b ffd995",
+      "73301d 904224 b15d36 c58151 deb279"
+    ]
+  },
+  "crab": {
+    "shell": [
+      "152e2f 1b4e4d 3b7361 75965c b3c779",
+      "69351a 9d5224 c67f36 deaa4c f6e391",
+      "891117 c2210a ed340b ff6112 ffa633",
+      "7c1213 ae1b0a d52b0b e94809 ff7e22",
+      "551d18 71241b 99371c b45222 d77932"
+    ],
+    "band": [
+      "313839 5b705c 779977 a2ae74 d9c478",
+      "91524e c98b78 eca37d ffc29b ffe8c1",
+      "bf4b25 ec8653 ffbe7e ffe6ae ffffde",
+      "9d3621 c65b36 f58d4e faab6b ffd995",
+      "73301d 904224 b15d36 c58151 deb279"
+    ],
+    "pepper": [
+      "253139 335252 486f66 658475 97b181",
+      "864523 b63a1f ea6025 ff9a3e ffdb91",
+      "920f14 ce2010 f3320b ff6820 ffc852",
+      "7d181c b12514 dd3910 e35d14 ff8e2f",
+      "562024 88251c 9f3918 b05925 d88740"
+    ]
+  },
+  "octopus": {
+    "octopus": [
+      "b86c50 e1ae93 f8dec4 fff4e3 fffff6",
+      "ac5230 df6b45 f58759 fda473 ffc494",
+      "75160c a6280e d7390d f34a13 ff8a39",
+      "7e1b0c ad290d c0350f d03e16 e76227",
+      "62201c 83251b 9a331b b5522c cd703e"
+    ]
+  },
+  "ball": {
+    "cream": [
+      "595461 939391 b7b7ae d5d6cd e8ebe0",
+      "955952 c28766 dda47d f2c89e ffeecc",
+      "b75c3e f29e65 ffd193 ffeec5 fffff0",
+      "8e5334 b47244 e09f68 edbb7b ffde9b",
+      "513c36 805037 a76b42 b1875c c4a37d"
+    ],
+    "cut": [
+      "624655 917577 c3a39a e5c9b2 f6e6d4",
+      "975055 c77b67 e9a985 fdd3a8 fff0c5",
+      "bc6532 eb9860 ffd498 fff2d0 fffff4",
+      "a85523 cc7833 eea75e f5d38b fff2c3",
+      "6e3926 955631 b97845 ca9966 e2bd86"
+    ],
+    "shell": [
+      "592d25 a53e2a d2552b fc8751 ffb976",
+      "864523 b63a1f ea6025 ff9a3e ffdb91",
+      "920f14 ce2010 f3320b ff6820 ffc852",
+      "7d181c b12514 dd3910 e35d14 ff8e2f",
+      "562024 88251c 9f3918 b05925 d88740"
+    ]
+  },
+  "scallop": {
+    "cream": [
+      "595461 939391 b7b7ae d5d6cd e8ebe0",
+      "955952 c28766 dda47d f2c89e ffeecc",
+      "b75c3e f29e65 ffd193 ffeec5 fffff0",
+      "8e5334 b47244 e09f68 edbb7b ffde9b",
+      "513c36 805037 a76b42 b1875c c4a37d"
+    ],
+    "white": [
+      "624655 917577 c3a39a e5c9b2 f6e6d4",
+      "975055 c77b67 e9a985 fdd3a8 fff0c5",
+      "bc6532 eb9860 ffd498 fff2d0 fffff4",
+      "a85523 cc7833 eea75e f5d38b fff2c3",
+      "6e3926 955631 b97845 ca9966 e2bd86"
+    ],
+    "shell": [
+      "26323d 375460 62868b 95b7b1 dce9ce",
+      "754342 a65b4b d78b6d ffb286 ffe5bb",
+      "8e1918 c52c11 f44a13 ff8528 ffc957",
+      "801218 b32214 da3417 f45917 ff9236",
+      "571c1f 862a1c a84220 c66329 de8e47"
+    ],
+    "rose": [
+      "592d25 a53e2a d2552b fc8751 ffb976",
+      "864523 b63a1f ea6025 ff9a3e ffdb91",
+      "920f14 ce2010 f3320b ff6820 ffc852",
+      "7d181c b12514 dd3910 e35d14 ff8e2f",
+      "562024 88251c 9f3918 b05925 d88740"
+    ]
+  },
+  "fillet": {
+    "white": [
+      "674a58 9e7582 cd9996 f8baa9 ffd9b9",
+      "8c594d c78674 e9ad98 ffcfb1 ffe4ce",
+      "ac6045 df9666 ffc38a ffe7bd ffffee",
+      "a85523 cc7833 eea75e f5d38b fff2c3",
+      "6e3926 955631 b97845 ca9966 e2bd86"
+    ],
+    "cream": [
+      "624655 917577 c3a39a e5c9b2 f6e6d4",
+      "975055 c77b67 e9a985 fdd3a8 fff0c5",
+      "bc6532 eb9860 ffd498 fff2d0 fffff4",
+      "a85523 cc7833 eea75e f5d38b fff2c3",
+      "6e3926 955631 b97845 ca9966 e2bd86"
+    ],
+    "blue": [
+      "1a303f 2d5068 55818d 7cb3ae acd1bf",
+      "264453 46616a 669598 97beb3 bddac2",
+      "39545c 658787 8eb4ad daead5 fffbe4",
+      "414347 62686a 819e8b abbe98 e4e6c5",
+      "2e3039 54463c 65584f 8e785a b49f7d"
+    ]
+  },
+  "cake": {
+    "white": [
+      "595461 939391 b7b7ae d5d6cd e8ebe0",
+      "955952 c28766 dda47d f2c89e ffeecc",
+      "b75c3e f29e65 ffd193 ffeec5 fffff0",
+      "8e5334 b47244 e09f68 edbb7b ffde9b",
+      "513c36 805037 a76b42 b1875c c4a37d"
+    ],
+    "rose": [
+      "752f4b b54b6c e67294 f697a5 ffd4cb",
+      "9a2545 c53560 f05770 fe8a89 ffd5b4",
+      "981c24 d62b32 ff4331 ff7555 ffc578",
+      "822430 b63b37 d94f3a f96c46 ff9c61",
+      "631924 893328 9b432d b25834 d68b55"
+    ]
+  },
+  "tofu": {
+    "root": [
+      "595461 939391 b7b7ae d5d6cd e8ebe0",
+      "955952 c28766 dda47d f2c89e ffeecc",
+      "b75c3e f29e65 ffd193 ffeec5 fffff0",
+      "8e5334 b47244 e09f68 edbb7b ffde9b",
+      "513c36 805037 a76b42 b1875c c4a37d"
+    ],
+    "cream": [
+      "624655 917577 c3a39a e5c9b2 f6e6d4",
+      "975055 c77b67 e9a985 fdd3a8 fff0c5",
+      "bc6532 eb9860 ffd498 fff2d0 fffff4",
+      "a85523 cc7833 eea75e f5d38b fff2c3",
+      "6e3926 955631 b97845 ca9966 e2bd86"
+    ],
+    "cut": [
+      "71575d a18c8e d1c8bd f2ead8 fffbf0",
+      "985b45 cc956f eeb584 ffdfb2 fff4d7",
+      "ae5725 ea9136 fbc258 ffe493 fffff0",
+      "904422 bf6b28 e89c40 f6c46b ffe7a7",
+      "60372d 89492b ab6534 c99050 e7b972"
+    ],
+    "pore": [
+      "615356 958176 bda990 e1d9b3 f9f2d0",
+      "895947 c1855c e1ae71 f2cf91 ffe6bf",
+      "a4542e d7933b ffc153 ffe892 fff9df",
+      "884323 b8662b e98934 fdba52 ffdf8a",
+      "5e3026 8e4625 b56529 d58a3f eeac68"
+    ]
+  },
+  "egg": {
+    "white": [
+      "595461 939391 b7b7ae d5d6cd e8ebe0",
+      "955952 c28766 dda47d f2c89e ffeecc",
+      "b75c3e f29e65 ffd193 ffeec5 fffff0",
+      "8e5334 b47244 e09f68 edbb7b ffde9b",
+      "513c36 805037 a76b42 b1875c c4a37d"
+    ],
+    "yolk": [
+      "a44b1c d28611 f4b62a ffd75b fff2b5",
+      "9f4314 e66614 ff9412 ffbd33 ffe68d",
+      "ac2706 ee4906 ff6c08 ffa50d ffe359",
+      "ad4814 d67a0f ec9c16 fcc549 ffe598",
+      "80552b a87a2a cb9636 dfb257 e6ca86"
+    ]
+  },
+  "noodle": {
+    "wheat": [
+      "615356 958176 bda990 e1d9b3 f9f2d0",
+      "895947 c1855c e1ae71 f2cf91 ffe6bf",
+      "a4542e d7933b ffc153 ffe892 fff9df",
+      "884323 b8662b e98934 fdba52 ffdf8a",
+      "5e3026 8e4625 b56529 d58a3f eeac68"
+    ]
+  },
+  "dumpling": {
+    "cream": [
+      "624655 917577 c3a39a e5c9b2 f6e6d4",
+      "975055 c77b67 e9a985 fdd3a8 fff0c5",
+      "bc6532 eb9860 ffd498 fff2d0 fffff4",
+      "a85523 cc7833 eea75e f5d38b fff2c3",
+      "6e3926 955631 b97845 ca9966 e2bd86"
+    ],
+    "root": [
+      "615356 958176 bda990 e1d9b3 f9f2d0",
+      "895947 c1855c e1ae71 f2cf91 ffe6bf",
+      "a4542e d7933b ffc153 ffe892 fff9df",
+      "884323 b8662b e98934 fdba52 ffdf8a",
+      "5e3026 8e4625 b56529 d58a3f eeac68"
+    ],
+    "white": [
+      "595461 939391 b7b7ae d5d6cd e8ebe0",
+      "955952 c28766 dda47d f2c89e ffeecc",
+      "b75c3e f29e65 ffd193 ffeec5 fffff0",
+      "8e5334 b47244 e09f68 edbb7b ffde9b",
+      "513c36 805037 a76b42 b1875c c4a37d"
+    ]
+  },
+  "shreds": {
+    "cream": [
+      "615356 958176 bda990 e1d9b3 f9f2d0",
+      "895947 c1855c e1ae71 f2cf91 ffe6bf",
+      "a4542e d7933b ffc153 ffe892 fff9df",
+      "884323 b8662b e98934 fdba52 ffdf8a",
+      "5e3026 8e4625 b56529 d58a3f eeac68"
+    ],
+    "white": [
+      "71575d a18c8e d1c8bd f2ead8 fffbf0",
+      "985b45 cc956f eeb584 ffdfb2 fff4d7",
+      "ae5725 ea9136 fbc258 ffe493 fffff0",
+      "904422 bf6b28 e89c40 f6c46b ffe7a7",
+      "60372d 89492b ab6534 c99050 e7b972"
+    ],
+    "shell": [
+      "592d25 a53e2a d2552b fc8751 ffb976",
+      "864523 b63a1f ea6025 ff9a3e ffdb91",
+      "920f14 ce2010 f3320b ff6820 ffc852",
+      "7d181c b12514 dd3910 e35d14 ff8e2f",
+      "562024 88251c 9f3918 b05925 d88740"
+    ]
+  },
+  "cheese": {
+    "gold": [
+      "8f4c20 bd8133 deb150 f6d784 ffedaf",
+      "b15e1f da8319 f7ac27 ffcc4b fff19c",
+      "bf490a f07a0d ffac07 ffd621 fff794",
+      "aa3811 ca6208 e08107 eda211 ffdf57",
+      "59201c 963619 bd551c c77c23 e29a3d"
+    ],
+    "wheat": [
+      "615356 958176 bda990 e1d9b3 f9f2d0",
+      "895947 c1855c e1ae71 f2cf91 ffe6bf",
+      "a4542e d7933b ffc153 ffe892 fff9df",
+      "884323 b8662b e98934 fdba52 ffdf8a",
+      "5e3026 8e4625 b56529 d58a3f eeac68"
+    ]
+  },
+  "star": {
+    "gold": [
+      "284067 4c709e 5dbec6 8fdedd ebfffc",
+      "555387 8b76b9 d191be f7c4ae ffe6cf",
+      "db6a0e ff9b05 ffda1c fff454 ffffff",
+      "b9391a e76508 f49b13 ffb229 ffc766",
+      "6b343a 9b4235 b45628 c27833 e49147"
+    ],
+    "yolk": [
+      "615356 958176 bda990 e1d9b3 f9f2d0",
+      "895947 c1855c e1ae71 f2cf91 ffe6bf",
+      "a4542e d7933b ffc153 ffe892 fff9df",
+      "884323 b8662b e98934 fdba52 ffdf8a",
+      "5e3026 8e4625 b56529 d58a3f eeac68"
+    ],
+    "cream": [
+      "71575d a18c8e d1c8bd f2ead8 fffbf0",
+      "985b45 cc956f eeb584 ffdfb2 fff4d7",
+      "ae5725 ea9136 fbc258 ffe493 fffff0",
+      "904422 bf6b28 e89c40 f6c46b ffe7a7",
+      "60372d 89492b ab6534 c99050 e7b972"
+    ]
+  },
+  "beef": {
+    "meat": [
+      "861433 d32940 ff4654 ff7368 ffa098",
+      "8c242c c53837 ea6a56 ff9980 ffbda5",
+      "632419 9e4125 bf6c40 e39a65 f6c18d",
+      "572320 82361f a5532e c57546 e99e68",
+      "43221c 653124 834630 9d5d3e ba845c"
+    ],
+    "fat": [
+      "b54250 ff8f8a ffd5bb fff3df fffff1",
+      "b35840 eb8d6f ffc499 ffebc3 fffced",
+      "a75023 e78138 ffbd66 ffe6a0 fff9d7",
+      "864427 c26d31 eaa54f fdcf7d ffe9b9",
+      "663621 985732 bc8044 d7a362 ebc88c"
+    ]
+  },
+  "lamb": {
+    "meat": [
+      "831435 c62a4a f4465d ff8186 ffa899",
+      "84282d b94742 e77368 ff9a87 ffbba0",
+      "722e20 9b472e c47948 e99864 ffc791",
+      "642622 853920 aa6136 cb8956 e8b072",
+      "4c261d 6d3b29 925438 b6764a d09061"
+    ],
+    "rose": [
+      "931d37 d8324d f85568 ff8594 ffb9b3",
+      "993034 d25551 f08676 ffa99a ffd8b8",
+      "804020 b46b39 e39a66 f6be8a ffdea6",
+      "70301c 9e4c24 c47e48 df9c64 fbbb7f",
+      "552526 80472e 9e6442 b57d52 d09d70"
+    ],
+    "fat": [
+      "d4535f f79391 ffcdbb fff1e6 fffff1",
+      "bc5747 f39175 fdc6a0 fff0cd fffff4",
+      "ae6234 e9a25b ffd795 fff2bb ffffe7",
+      "8d5028 c97e40 e9b269 ffdb8a fff3b8",
+      "704127 a26138 bf9054 d8b271 ead294"
+    ]
+  },
+  "chicken": {
+    "roast": [
+      "9c3444 df6967 ff9590 ffb8a2 ffd7b6",
+      "9f4330 db7553 ffa077 ffd09a ffe8bb",
+      "8e3f13 d07515 ffad29 ffda68 fff4a8",
+      "853214 b95710 e6871c ffb644 ffdf82",
+      "612b1c 95451d b96724 d88b43 eeb866"
+    ],
+    "cap": [
+      "84243a c04457 e67674 ff9680 ffb695",
+      "8d342e c7533f ec8165 ffa16f ffd193",
+      "823013 bd5517 e77e12 ffab2e ffd560",
+      "69241a 9a3819 c56011 e28718 f8ac39",
+      "4f2517 782f1b 9d4c1c b86e24 d8954b"
+    ],
+    "white": [
+      "aa6561 e6b6a4 ffdac1 fff2da fffff0",
+      "af6d53 e3b287 ffdbaf fff2cd fffff3",
+      "a66033 d99a59 ffd297 ffeed0 fffff1",
+      "8e5535 c48146 e9b574 f6d798 ffe9c5",
+      "6e4633 996744 b99464 d9b782 e9d1a1"
+    ],
+    "cream": [
+      "bc5c59 feae97 ffd2ac fff3d9 fffdf7",
+      "c56928 f4b061 ffd593 fff1cf fffff5",
+      "c56822 f5b433 ffea76 fff9bd fffff4",
+      "9e4714 d5822c f5b13a ffde85 fff4bf",
+      "82411f b46623 da8c3a edb65f ffde91"
+    ]
+  },
+  "rib": {
+    "white": [
+      "aa6561 e6b6a4 ffdac1 fff2da fffff0",
+      "af6d53 e3b287 ffdbaf fff2cd fffff3",
+      "a66033 d99a59 ffd297 ffeed0 fffff1",
+      "8e5535 c48146 e9b574 f6d798 ffe9c5",
+      "6e4633 996744 b99464 d9b782 e9d1a1"
+    ],
+    "cream": [
+      "aa6561 e6b6a4 ffdac1 fff2da fffff0",
+      "af6d53 e3b287 ffdbaf fff2cd fffff3",
+      "a66033 d99a59 ffd297 ffeed0 fffff1",
+      "8e5535 c48146 e9b574 f6d798 ffe9c5",
+      "6e4633 996744 b99464 d9b782 e9d1a1"
+    ],
+    "fat": [
+      "b54250 ff8f8a ffd5bb fff3df fffff1",
+      "b35840 eb8d6f ffc499 ffebc3 fffced",
+      "a75023 e78138 ffbd66 ffe6a0 fff9d7",
+      "864427 c26d31 eaa54f fdcf7d ffe9b9",
+      "663621 985732 bc8044 d7a362 ebc88c"
+    ],
+    "cap": [
+      "751830 b32739 e94c52 ff7668 ffa184",
+      "75252d ab3933 d05a3c f48460 ffae7d",
+      "6e2317 a4471c ce6c24 ef954a ffb972",
+      "551d19 853215 a94f21 cf7836 f69c5d",
+      "49201a 692d1d 894225 ac5f38 c78056"
+    ],
+    "belly": [
+      "952339 d94640 f47868 ffa68a ffd797",
+      "992932 c95236 eb875c ffb678 ffda9e",
+      "a03c18 cf661d ec9935 ffb95c ffe698",
+      "852a11 b54917 d67324 f89c39 ffc679",
+      "66271e 8d401d a8612f bf7d46 db9d63"
+    ]
+  },
+  "pork": {
+    "meat": [
+      "9c1837 d93942 f86061 ff9090 ffbaa8",
+      "9a3437 c8554a e7846b ffaa8c ffd5a9",
+      "894023 b26737 d78b59 f7b981 ffd7a7",
+      "7b3220 a34e23 c5723d e1955d f5bd85",
+      "5d2b20 7c4029 9e5f3c bc7b4f d49e6b"
+    ],
+    "belly": [
+      "98132f d22636 ff5a55 ff8e80 ffb5a6",
+      "9d3131 d64437 f67a53 ff9f6d ffc997",
+      "8f391c c05723 e58c39 ffac56 ffd383",
+      "722816 9e401d c66224 e79040 ffb65e",
+      "58281c 7e391e a05326 bc7338 db955a"
+    ],
+    "fat": [
+      "b7454c f59080 ffc9b6 fff1d8 fffff1",
+      "b85442 f89774 ffc796 ffe8bf ffffe2",
+      "aa5830 e59449 ffc978 fff1b3 ffffe5",
+      "904625 cc7a36 f1af5d ffda91 fff4ca",
+      "734025 ab6330 cc8d4b e3b675 fcdca2"
+    ]
+  },
+  "spine": {
+    "roast": [
+      "722035 ad283a d84344 f67261 ff9782",
+      "75202a 9d322c c4543b df7852 ffaa71",
+      "61211a 8d3818 c35822 e7863d ffb865",
+      "501b18 742b14 9a4019 c06326 eb9245",
+      "412019 652a18 7d3a20 9c5631 bd7a48"
+    ],
+    "cream": [
+      "aa6561 e6b6a4 ffdac1 fff2da fffff0",
+      "af6d53 e3b287 ffdbaf fff2cd fffff3",
+      "a66033 d99a59 ffd297 ffeed0 fffff1",
+      "8e5535 c48146 e9b574 f6d798 ffe9c5",
+      "6e4633 996744 b99464 d9b782 e9d1a1"
+    ],
+    "cap": [
+      "6c1127 952034 c33834 eb5849 ff9262",
+      "641923 892326 b6422e d55d36 f58f58",
+      "561916 752915 a0441a cd682a e9984c",
+      "491713 692112 883314 a74a1f d07633",
+      "3a1b15 542419 6d301d 893e22 ac5e32"
+    ],
+    "pore": [
+      "6b2022 a23231 cb5743 f39772 ffd7a0",
+      "782623 953628 ba5e3c db8755 ffd79a",
+      "642319 98421c b46129 df8c44 ffc479",
+      "4e1714 752714 a24718 c16a2b f29547",
+      "421a16 642315 89391b a95528 c77039"
+    ]
+  },
+  "belly": {
+    "cream": [
+      "a84549 d4706a f29a8c ffc7a4 ffe7cf",
+      "ac522e d88157 eca474 ffcb9d ffeab3",
+      "a34a16 e08a2b ffbb4f ffdf84 fff7bc",
+      "823c1e bf6423 ee9633 ffbf65 ffe992",
+      "67301a 974b22 b57336 d39752 e9b970"
+    ],
+    "white": [
+      "b46158 e38f82 f7c2aa ffe8d5 ffffee",
+      "bf683f ef9357 ffc18a ffe4b6 fff9db",
+      "b7622b f3a33a ffd771 fff1b6 ffffe8",
+      "a15326 d27e28 f3b544 ffd87a fff5b6",
+      "814322 ae6631 d18d45 e7b367 fdda99"
+    ],
+    "fat": [
+      "b54250 ff8f8a ffd5bb fff3df fffff1",
+      "b35840 eb8d6f ffc499 ffebc3 fffced",
+      "a75023 e78138 ffbd66 ffe6a0 fff9d7",
+      "864427 c26d31 eaa54f fdcf7d ffe9b9",
+      "663621 985732 bc8044 d7a362 ebc88c"
+    ]
+  },
+  "tripe": {
+    "tripe": [
+      "2b1c20 443039 69535b 8b7171 ba9b8d",
+      "321b1a 582c2a 885044 a8705a d29a73",
+      "401c13 713118 a2582f d38c4d ffc476",
+      "381913 5e2615 884124 b6632e e69a53",
+      "2f1b16 48261c 663a24 855032 a6744c"
+    ]
+  },
+  "meatball": {
+    "roast": [
+      "7a2e36 a94643 c36458 e48f75 f9b692",
+      "793021 a44c33 c77045 e8975e ffc589",
+      "6c2c18 a5531e d98535 f1ac58 ffda8b",
+      "592117 8b3814 b95b22 dc7f33 f6ae5a",
+      "4a2418 702e19 93451f b26032 d09056"
+    ],
+    "pore": [
+      "56212b 803134 994039 bd5f4b d8896a",
+      "562324 763223 984126 c2653a db9259",
+      "4e1f15 772c10 973b0d bd5b15 e5872a",
+      "441919 632313 792e0f 933b14 b95d22",
+      "3b1e17 512718 692f19 84391a a55126"
+    ],
+    "root": [
+      "a84e45 df7562 ffa889 ffccae fff0cc",
+      "a6522d d27a45 fca764 ffd791 fff2be",
+      "9b4917 d67418 ffa72b ffd161 fff2a3",
+      "80330f b65715 e6821b ffac37 ffd971",
+      "6e2d15 93441c b06225 d7863a eeaf5e"
+    ],
+    "cap": [
+      "662330 973238 b85650 d97b66 f29679",
+      "612924 893227 b25731 d67c48 f6a366",
+      "61231a 833412 ab4d15 d37121 eca23c",
+      "512217 63240e 993a12 ba5517 d87a21",
+      "412019 622817 7d3518 9a4f25 b37548"
+    ]
+  },
+  "sausage": {
+    "pepper": [
+      "731635 a32735 d73745 ed5b58 ff8573",
+      "77162b b42023 e53c25 ff653f ff9a61",
+      "831a12 c4270b f7470d ff7a22 ffb252",
+      "651514 9b1e0a cd330c e85417 ff8c33",
+      "521c14 7a2414 9d391c be541f e37c33"
+    ],
+    "belly": [
+      "963346 c54b4a f57b69 ff9881 ffc197",
+      "9b3322 e3512a ff8445 ffab5e ffd288",
+      "b93511 ef6415 ff9c36 ffcb69 fff1a6",
+      "a42910 db4a11 f1781f ffab42 ffd169",
+      "762414 a13d14 c75c1b d98736 efb564"
+    ],
+    "rose": [
+      "9f1b3c d2454b f56868 ff9590 ffc1a7",
+      "a12d2b d94639 f27153 ff9e6f ffd69c",
+      "a9301d df5424 ff8639 ffa45b ffd682",
+      "8e2718 c8451d ef651e ff8634 ffb456",
+      "6c2218 9d351d bf521e d57430 f09949"
+    ],
+    "fat": [
+      "b54250 ff8f8a ffd5bb fff3df fffff1",
+      "b35840 eb8d6f ffc499 ffebc3 fffced",
+      "a75023 e78138 ffbd66 ffe6a0 fff9d7",
+      "864427 c26d31 eaa54f fdcf7d ffe9b9",
+      "663621 985732 bc8044 d7a362 ebc88c"
+    ]
+  },
+  "bok": {
+    "leaf": [
+      "174e35 24773c 53a43c 98d449 d4f58c",
+      "064a33 06773a 25b447 77ec54 d6ff8b",
+      "034934 02734c 02aa58 4be76d c7ffa2",
+      "24452c 28683a 529236 90bf4e d5e684",
+      "484326 6d6928 989037 bdb254 e4d692"
+    ],
+    "stem": [
+      "4d814f 8eb963 c9e992 effbcb ffffee",
+      "37855a 72c477 b4f297 e1ffcb f3ffed",
+      "328766 63bf8a b3e89f e6ffcd fbfff5",
+      "6b7c3f a8b658 cfd27a eee9a8 fffbce",
+      "936137 b58b3c c6ab56 dec67d fbe4a3"
+    ],
+    "cream": [
+      "8d9b66 c5d29b e7f3c7 fffde9 fffff9",
+      "7eaa6b b9dd94 e0fac1 f6ffe1 fdfff8",
+      "76aa7d b2d995 e6f49f fffddb fffff4",
+      "9f9757 d6c381 f7e4a6 fff8cb ffffea",
+      "a07337 c0994d e6be6a f6dd9c fff1c3"
+    ]
+  },
+  "shiitake": {
+    "cap": [
+      "402022 674035 956247 c48b69 e7b99a",
+      "4b1c1b 762e20 ad5431 d67f49 ffbd7e",
+      "43101a 742014 a63e19 db681e ffa956",
+      "461618 682619 903b1f b55c2e ea8b41",
+      "42201c 5b3023 784129 996039 c48a53"
+    ],
+    "cream": [
+      "956847 c99b6a ebc693 fff0ca ffffe9",
+      "995833 d79048 f9c776 fff1b0 fffff1",
+      "9e451b e37c23 ffbf49 ffeb8c fffff0",
+      "963e1d c6652e ec953d ffd270 fff3b3",
+      "74351c a35425 ca7830 e2a24b f1cd7d"
+    ],
+    "cut": [
+      "74402a af6f43 d79967 f3c08b fde1ae",
+      "893e20 c86931 eb9149 fcc167 ffeda5",
+      "952a10 c84c10 f27b13 ffaa3b ffd875",
+      "7f2916 b0401b d66520 f79631 ffc45a",
+      "63301f 874322 ad5829 c77937 e3aa59"
+    ],
+    "root": [
+      "7f493d ae7250 bc906f e6b785 f8d591",
+      "8b452c b76636 ce883c f7b651 ffe88c",
+      "802719 bf511a e77822 ffa034 ffd461",
+      "742b12 964218 cc6821 ed8e2c f6c34e",
+      "553121 773e25 9e572e bc7738 d1a759"
+    ]
+  },
+  "lotus": {
+    "white": [
+      "b78972 e6bea4 f4ddc2 fff8e9 fffffe",
+      "c48260 e4a683 f4ce9a fff0ce fffff1",
+      "b66342 e88c5a ffbd7a ffe2a5 fffbe4",
+      "a95238 d37b4d eaa161 fbc98c fff1c7",
+      "86412a b56340 ca884d dea964 f8d298"
+    ],
+    "root": [
+      "9f5847 c88667 e5b493 fbd4b4 fff3cc",
+      "a54c2f d5794d f4a36d ffc990 fff2b8",
+      "9a3621 c5592a ec8935 ffbc5b ffe88c",
+      "833223 b25530 cf7936 e69947 ffd379",
+      "6e3020 8d4b27 b2612c cc8039 e4bc6d"
+    ],
+    "cap": [
+      "512329 774338 9b6452 c89470 dcbb93",
+      "562129 833528 ac5233 d98347 f9ae65",
+      "511621 781e19 992e10 c75a1a ed9033",
+      "52201c 752316 933619 c05f24 e79749",
+      "45211a 653121 814023 9c5b2d c68446"
+    ],
+    "cream": [
+      "ad7365 d59a80 edb899 ffe5c2 fffddd",
+      "ad6746 d9835d f5ab70 ffd197 fff5c9",
+      "a14225 d56529 f7963e ffb865 fff59c",
+      "973c25 be5929 dd8739 f5aa58 ffd48d",
+      "713925 904525 bb6931 d88f44 ebbe75"
+    ],
+    "cut": [
+      "a06459 cf9162 e4b28b fdd8b2 fff4d8",
+      "a44831 d06f36 e39956 fdc081 ffecc1",
+      "922f19 ba4815 eb791e ffab3d ffeea4",
+      "862f1b a74b1e d16f2c ea913f fac575",
+      "6a3322 884321 a95823 bf7736 d1a86b"
+    ]
+  },
+  "corn": {
+    "gold": [
+      "ad5f1c de9230 f8c747 ffed88 fffdd6",
+      "b74b0f f58413 ffbb21 ffe74e ffffaa",
+      "b3370c f26605 ffa509 ffde19 ffff96",
+      "a63812 dd5a0e f9910c fbc421 ffe569",
+      "873b16 b65718 d77d19 e6a434 f8ce62"
+    ],
+    "cream": [
+      "a17249 cd9860 efc890 fff5d2 fffff0",
+      "b66227 e59b52 ffc975 fff3bf fffff1",
+      "ac5116 d99642 ffc554 fff292 fffedb",
+      "974312 c27928 f4ae3a ffde76 fff6bd",
+      "7e401a 9b652e c79445 e1b864 f8de91"
+    ],
+    "cut": [
+      "be8151 e3a16c eab278 f9d7a0 fff2c8",
+      "bc6322 e28230 f59e46 ffcc79 fff4af",
+      "b9420c e86808 ff8d17 ffbb36 fff07c",
+      "9c3915 d75e08 e67e16 fc9e31 ffcc6a",
+      "773917 a34d10 b76d22 d88b34 f4b85c"
+    ]
+  },
+  "chili": {
+    "pepper": [
+      "780e30 b61032 ea162e ff4736 ff9473",
+      "8f0c28 d00a1f fa1e17 ff5218 ffb276",
+      "8e121b ca1809 f93708 ff6b13 ffc564",
+      "762020 b3210d df390b f76c1b ff9d49",
+      "6d241b 8f3018 b2471e d67333 eb9c58"
+    ],
+    "band": [
+      "e6282d ff7453 ffd8b5 ffe5ca fffff1",
+      "f33a1f ff913f ffe192 fff2c3 ffffea",
+      "ed4706 ffa024 fff497 fff8ba ffffdf",
+      "ca400c e9761a ffc153 ffe377 fffabd",
+      "ac451b c77527 eaa043 f5c56a ffe394"
+    ],
+    "leaf": [
+      "174634 27732a 589d29 92d93b daf679",
+      "04512d 00852d 3abc32 9bf245 e5ff85",
+      "06412b 0a692e 169a2b 6ad537 bcf478",
+      "334429 46652b 6b902a a2bb36 e4de72",
+      "504123 685623 897026 b39535 ddc456"
+    ],
+    "stem": [
+      "477731 76a034 a7c24f d3ec69 f4ffa7",
+      "368329 66bb34 a6e045 dfff6d f5ffa9",
+      "357327 5ba82d 87ca40 bde763 efffa3",
+      "6a6e27 959a2c b4be3c dbd158 f6f199",
+      "826026 af7a27 cc9c35 e3be57 fadc8b"
+    ]
+  },
+  "enoki": {
+    "white": [
+      "9c7368 ccb593 e1d9c4 fdf6e4 fffff9",
+      "aa6e46 dfab73 f4d4a1 fff2cc fffff2",
+      "ab4d1c e5892e ffc262 ffe9a6 fffeed",
+      "9f5029 ce7432 f3a94a ffd177 fff0ac",
+      "764628 9c5c2d c7873f e3b35c f4d692"
+    ],
+    "cream": [
+      "b69373 e4bc87 f6dfaf fff6d3 fffff1",
+      "c5854d f3b454 ffda7e fff3ad ffffee",
+      "be661f f89c26 ffd043 fff084 fffff3",
+      "ab581c de8023 f4af30 ffd061 fff5bd",
+      "854419 b16623 d98c2d eeb54b feda82"
+    ],
+    "leaf": [
+      "0b5433 1e772b 4da037 8bd643 dcf983",
+      "0d5b3d 107d42 2abd4c 61ea5b c6fb88",
+      "064337 046942 169b4c 5bd463 b0f6a2",
+      "345224 586c28 799633 b1be4c d9e383",
+      "573f20 6f5828 927c37 a79847 d8c778"
+    ]
+  },
+  "potato": {
+    "wheat": [
+      "b8894c e5b466 f3d385 fff0bd fffbd9",
+      "cd8b2e e6ac45 ffd373 ffe897 ffffcd",
+      "c56a19 f59c19 ffc733 ffde62 fff7b2",
+      "ac5b1b e1811f f5a72d ffc54b ffec9a",
+      "88461a b16a24 d49230 e4a944 f8cf7a"
+    ],
+    "root": [
+      "a05a2e c28439 e4b25c f7d581 f4ecb7",
+      "b95816 dd7922 f5ae34 fbd35d fff397",
+      "b84813 db690d f4930f ffc325 ffe769",
+      "9c3d1a b65812 d68011 f09620 f5c657",
+      "7f3720 9a4e1d be6a20 d18e2b e0b957"
+    ],
+    "gold": [
+      "8b5127 b8772e d48f47 e7b954 f2d688",
+      "b15f16 d7740b e08e0e f3a628 ffd961",
+      "ab3a0c c25108 dc7807 f4970d ffbf2a",
+      "9a3713 b84f0d c1610b d97c11 f49c24",
+      "723412 874218 a85418 b86f23 d9913e"
+    ]
+  },
+  "daikon": {
+    "radish": [
+      "488552 76ba69 b1dc8f e5f8c8 ffffee",
+      "329966 65cd8d b5ebab e3fcc4 fffff3",
+      "669445 a3be66 d1df8b f4f59f ffffeb",
+      "95833c b9a046 e5c162 ffdf8b fffaba",
+      "8b572c ac7a31 d2a44d eac173 fce2a1"
+    ],
+    "glint": [
+      "c4d6bf d8edce eaf9e8 f8fff9 ffffff",
+      "b7d8ac c8ecc7 e6f6db f5ffef ffffff",
+      "c5cc8d e5dc9f f4efb5 fff8d5 fffff8",
+      "c29b50 e0b964 f6d484 ffe6ad fffbd7",
+      "9c6427 c68b43 dca956 f2c57d ffe7ad"
+    ],
+    "cream": [
+      "89a269 abc890 bedbad cfe5bb eff4d3",
+      "78ab65 93c989 a8d98e bbdc9b d9f0ad",
+      "909d4c a4b958 b5c367 d3cf78 efe78d",
+      "9c712a bb8627 d49d3b e1aa48 ffd66e",
+      "865226 a16025 b8742c cb8a37 eab45c"
+    ]
+  },
+  "bamboo": {
+    "root": [
+      "915a29 be8835 d5b954 e3d583 f8eca1",
+      "a9651a d98e22 eeb237 f8d873 f7efa1",
+      "a04e0f ce6b0f eb9521 ffc139 ffe290",
+      "8f4014 b1580e dd761b eea32a fbd974",
+      "6b361c 92451d aa601e c88433 d6a656"
+    ],
+    "leaf": [
+      "357031 618d24 89b723 b2dd35 eaf56b",
+      "178044 35a731 65d02b 9aed3a e1ff7c",
+      "226e27 418a22 77b626 a5df37 ddee74",
+      "636221 818322 b2aa24 cfc636 e5df65",
+      "674b27 825e21 9f832b c0a038 d5c766"
+    ],
+    "wheat": [
+      "b88232 dea946 f5ca63 fadd89 fff7bc",
+      "b36e13 e99927 ffb83b ffdf67 fff795",
+      "be540b ee8112 ffa823 ffcd37 ffed89",
+      "aa4a12 d76812 f2901a f5b02d ffce63",
+      "803d19 9c511b c07223 d89239 e5b55a"
+    ],
+    "radish": [
+      "93a348 b6cb62 dfe885 fcf8bc ffffe4",
+      "aba534 c9d94e ebf477 fefba2 ffffd8",
+      "ba942a ebbb31 f4db4c fff47c ffffbc",
+      "a07426 c8992a efb53d ffce61 ffee9a",
+      "7d5626 a6782c c4923b e2b357 f4da88"
+    ],
+    "cream": [
+      "a17346 d19d56 efce85 fff2bb ffffe1",
+      "a56c2b e59d26 fdd768 fff6a8 ffffd9",
+      "a75c14 de891d ffc848 ffed87 fffbd6",
+      "a75520 d77e28 f2b43f ffd663 fff3a3",
+      "85401f a55b28 c18e41 e2b55e fedd97"
+    ]
+  },
+  "cabbage": {
+    "radish": [
+      "659542 8db74f b5d364 cfea87 f9fdc6",
+      "49962d 7cc333 aae647 d7f47d f5ffcb",
+      "287a26 50aa36 9bce44 c5e379 e7fcbd",
+      "587422 899822 abbb2a c4cb52 e1e485",
+      "625321 846725 a98726 c4a93e e3d477"
+    ],
+    "napa": [
+      "4a8a22 7baf23 bad82c dff54c fff9a8",
+      "189337 4ec729 94ea20 cafa3c f5ff89",
+      "117632 2dad2e 68d321 ade82e f0ff80",
+      "547725 87aa15 adc61a cbd820 f7f683",
+      "675522 886b21 b4951e c3ab38 e8d772"
+    ],
+    "stem": [
+      "79a734 a5ce45 d7eb70 f1fcaa ffffe5",
+      "60b22d 9bdd41 c0f467 e8ff9c f8ffd6",
+      "499633 8bbb3a bbe456 dff879 f5ffc6",
+      "7b8c22 b0b42b cdd648 e8e667 fdf9b9",
+      "816626 a48a2c c2a83e dec064 ffeba0"
+    ],
+    "white": [
+      "89a65a c3d592 e6f0c7 fdfff0 fffffd",
+      "6dab4b aed877 ddfa9c f6ffd0 fffff7",
+      "7f9f42 bccb66 e2f184 f7ffb1 fffff2",
+      "9d9128 cbc34e e5df76 fcf398 ffffd0",
+      "936025 b79432 d5b358 f2d782 fff2b0"
+    ]
+  },
+  "kimchi": {
+    "pepper": [
+      "84201c b32d15 e64819 ff792b ffc46d",
+      "910f15 c41a0c f43f0a ff6a14 ffb646",
+      "870c0d c91606 f13005 ff5809 ff9f39",
+      "781a11 a82608 d5390a ed5e11 ff9334",
+      "612518 85301a a44019 c86725 e79a4d"
+    ],
+    "band": [
+      "bc552a e48b47 fdb572 ffd79b ffffcd",
+      "cc4613 ef781f ffa53a ffca6b fff7b9",
+      "b93510 ec6305 ff9513 ffc03a ffed8c",
+      "ad3218 d95016 f0761a fe9e35 ffdc71",
+      "8e371d ad4b19 c2681c df8d30 f2bd58"
+    ],
+    "white": [
+      "d38e53 f8c27c fff0b7 fff7dd fffff4",
+      "dd792d fbb442 ffe688 fff1c9 ffffec",
+      "c66215 f59e25 ffda62 fff1a9 fffddc",
+      "b55517 dc871a f9bf40 ffd76f fff8aa",
+      "954121 b86224 db9536 e9b353 ffd274"
+    ],
+    "leaf": [
+      "365326 43741b 85aa17 c9de47 eff395",
+      "176124 329314 75cd19 bcea3d ecfc8f",
+      "15511d 2f7417 6dba0e 94df19 dffb77",
+      "4b4c16 697011 8c9d10 b2bc23 d0db57",
+      "63431c 785a1a 907218 be9532 f3c853"
+    ]
+  },
+  "mint": {
+    "mint": [
+      "0a4c41 08794f 26b561 64da79 b2fa92",
+      "02543c 029052 0bce73 54f584 bcffa5",
+      "003e38 006950 01ab70 27df88 adffae",
+      "1d4323 2d6629 548e31 9abc53 d3df8d",
+      "47401c 605928 747331 9b963a d2bf63"
+    ],
+    "stem": [
+      "4c9f48 7ed35d aded6a dcfa9b f3ffca",
+      "36a64d 66d968 aff979 ddff9d f7ffdd",
+      "1a8a5c 46c384 7eed92 b8f996 efffbe",
+      "60954a 91b847 c1d257 dee972 f8ffad",
+      "786529 a18a30 c2aa47 e1ce6e fff39f"
+    ]
+  },
+  "pickle": {
+    "brine": [
+      "5c481c 81701a b5a119 e0d637 f7f87c",
+      "4e4a19 7d7812 aeb60b d2eb29 f7ff6f",
+      "574411 846705 c49709 f5cd23 ffe668",
+      "643f12 87540c ac7b0d d7a519 fbd64a",
+      "583714 754c15 8b6419 ae8422 d4a33e"
+    ],
+    "radish": [
+      "8a8226 b7b934 e2eb69 f8f79c fffff2",
+      "74a11d add534 d2f553 f3ff86 ffffc5",
+      "a6801b d8b32b f6da3c fff679 ffffb6",
+      "98641b c19322 ebb330 f9d964 fff29b",
+      "7c471a a27123 c18f2b ddac46 f5d883"
+    ],
+    "napa": [
+      "457122 65932a 99b624 cdd732 e1eb76",
+      "227527 43991e 7abc28 a4e028 e1f55d",
+      "4d6415 717d12 95a30e c2bd1d eddd54",
+      "69581a 8b6815 b3850c ce9714 efc236",
+      "61391b 794b19 965a10 b17a1e d09637"
+    ]
+  }
+}

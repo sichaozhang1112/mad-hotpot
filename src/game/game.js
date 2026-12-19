@@ -117,6 +117,16 @@ export function quality(g, p) {
   return delta < 0 ? 'raw' : 'burnt'
 }
 
+// Keep the best color for the entire green window. Show the first hint of
+// cooking at 45% of the target time, or sooner if the yellow window opens.
+export function foodStage(g, p) {
+  const q = quality(g, p)
+  if (q === 'perfect') return 2
+  if (q === 'burnt') return 4
+  if (p.age > p.time) return 3
+  return p.age >= min(p.time * .45, p.time - 2 * g.window) ? 1 : 0
+}
+
 export function fishPosition(kind,t) {
   const a=t*1.22
   if (kind==='dual') {
@@ -312,10 +322,11 @@ export function useTool(g, p, tool) {
     }
     return { sound: 'lift', text: stain || (spoons.has(p.id) ? '托住了，换汤勺' : '托住了，换筷子') }
   }
+  const stage = foodStage(g,p)
   g.pieces.splice(g.pieces.indexOf(p), 1)
   if (stain) {
     g.trail.length = 0
-    return { sound: 'miss', text: stain, taken: true, served: false }
+    return { sound: 'miss', text: stain, taken: true, stage, served: false }
   }
   const q = quality(g,p)
   const error = abs(p.age-p.time)/g.window
@@ -326,7 +337,7 @@ export function useTool(g, p, tool) {
     g.score -= loss
     g.left = max(0,g.left-2)
     if (!g.left) g.ended = true
-    return { sound: 'miss', text: (q === 'raw' ? '没熟' : '煮老了') + (loss ? ' -' + loss + '分' : '') + ' -2秒', taken:true }
+    return { sound: 'miss', text: (q === 'raw' ? '没熟' : '煮老了') + (loss ? ' -' + loss + '分' : '') + ' -2秒', taken:true, stage }
   }
   const side = g.stain === 1 ? 'red' : slotHalf(p.n)
   const portion = t => portionIndex(t,p.id,side)
@@ -334,11 +345,11 @@ export function useTool(g, p, tool) {
   if (!ticket && g.order[p.id]) {
     g.trail.length = 0
     const text = g.stain === 1 ? '请先换白汤' : side === 'red' ? '这份要白汤' : '这份要红汤'
-    return { sound: 'miss', text, taken: true, served: false }
+    return { sound: 'miss', text, taken: true, stage, served: false }
   }
   if (!ticket) {
     const secret=discover(g,p.id,true)
-    return {sound:secret?'perfect':'click', text:secret?secret.name+' +60':'尝鲜 · '+foods[p.id][0], taken:true, served:false, secret}
+    return {sound:secret?'perfect':'click', text:secret?secret.name+' +60':'尝鲜 · '+foods[p.id][0], taken:true, stage, served:false, secret}
   }
   const item = portion(ticket)
   ticket.items.splice(item, 1)
@@ -360,5 +371,5 @@ export function useTool(g, p, tool) {
   g.left+=seconds
   const secret=discover(g,p.id,false)
   const text = (q === 'perfect' ? '完美' : '不错') + ' +' + points + (seconds?'  +'+seconds+'秒':'')
-  return { sound:q, text, taken:true, served:true, ticket:ticket.number, completed, secret }
+  return { sound:q, text, taken:true, stage, served:true, ticket:ticket.number, completed, secret }
 }

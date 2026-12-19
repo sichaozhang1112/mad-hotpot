@@ -1,62 +1,28 @@
-// Material ramps from the shadow under a food to the flash on its wet surface.
+import foodRamps from './food-palettes.json' with { type:'json' }
+
+// Shared details such as glints, eyes, garnish and the swimming fish.
 const ramps = {
   meat: '861433 d32940 ff4654 ff7368 ffa098',
   fat: 'bf5360 ff9289 ffd0ab fff0d1 fffde7',
-  cap: '461831 732437 a9432b cb6533 fb9a50',
-  cut: 'a0442c ed8544 ffb764 ffe293 fff5d0',
-  cream: 'ad5050 dc865b f9c485 ffeab6 fffde4',
-  root: '862e3d c15d35 f09a49 ffc967 fff6bc',
-  pore: '65223a ac4a2b d57734 ea993e ffa757',
   leaf: '133e35 146346 319a3b 7bd333 c4f852',
-  stem: '56853b 9bc747 d1ec75 ecfcad fffdda',
-  shell: '901636 d52823 f94b1a ff8332 ffc365',
-  band: 'a93633 f26b2e ffa74e ffd68a fff8bf',
   fin: '772442 bc3836 fb7635 ffb43f ffe275',
   blue: '242149 273f6b 23809b 4ec4cb 93f8db',
   silver: '344376 4588a7 7aded6 c9fee5 ffffed',
   gold: 'b53b23 f2750e ffa614 ffda2c fff990',
   yolk: 'bb3317 f2630f ff8f13 ffb70e ffde3d',
-  white: 'bc6963 eda577 ffdbad fff5da fffff3',
-  pepper: '740d33 b70d2c ea1620 ff3d17 ff8b4b',
-  octopus: 'b86c50 e1ae93 f8dec4 fff4e3 fffff6',
   underside: '97482a d98865 f3bea1 ffe6bf fffde5',
   cup: 'ba5936 f7af7e ffe4bb fff6d6 fffff2',
   pupil: '170e08 20100b 2c150e 31170b 442416',
   sucker: '7d2859 b6407d ff7bb4 ffbcb7 ffe9de',
-  rose: '8a1631 c93350 ed5b74 ff9292 ffbaa4',
-  wheat: 'ab4631 df7730 ffb339 ffdf73 fff8bd',
-  roast: '642135 93312b c05723 eb942e ffc86a',
-  tripe: '220f21 392236 55394d 81616d b08784',
-  radish: '619952 83c756 cadd7f e4f4ba fffdee',
-  napa: '4b882e 8fbd27 cde037 edf36a fff8b4',
-  belly: '751c34 ba3935 eb6653 ff906a ffb18b',
-  brine: '59332b 96722b cda637 efdd5a fff3a1',
-  mint: '114334 126643 18a655 42d561 96f684',
   eye: '260d29 300c1c 381020 4a1c32 431135',
   glint: 'fffacd fffbe7 fffff5 ffffff ffffff',
 }
 
 const simmered = {
   meat: '7c2936 a74238 c56549 df8e69 f2baa3',
-  cap: '41162c 67202e 9e3820 c25923 ff9341',
   leaf: '123531 12593a 31862a 70b32b bee959',
-  cream: 'a33a33 cf6d38 f8a04c ffdd85 fff2b7',
-  shell: '8e1032 c91b22 ff2a16 ff611a ffa438',
-  root: '87253a bd4431 e88233 fbb94d ffe88b',
   gold: 'ab2924 f16b0c ffa40a ffd416 fff36a',
-  pepper: '5e0823 ae092e e30c25 f5270c ff7125',
-  white: 'a45654 e29265 ffc080 ffe7b9 fffeda',
-  octopus: '75160c a6280e d7390d f34a13 ff8a39',
   underside: '9c3917 cf622c f99f5c ffca8e ffeed5',
-  rose: '7b2537 a54442 c06659 e09176 f5b294',
-  wheat: '8d3326 d36524 f7a939 ffcd63 ffe99e',
-  roast: '532131 7b2a29 af4a1c db7824 ffc562',
-  tripe: '2c1627 512935 744044 a46358 cd9379',
-  radish: '72a52a a9bc53 d6c273 fff2ac fffbc9',
-  napa: '4b7526 899e17 c3c52c e4df47 ffe98a',
-  belly: '72202a a54132 ca643e e0895c f6a472',
-  brine: '63262a 8f6322 c7902a eec249 fff0a1',
-  mint: '0c3d35 155139 0f914a 37b743 80ef66',
   blue: '383056 58608c 60a9ba 99ded6 d3ffec',
   silver: '735275 9791a6 a9d1cc fbf0ce fffff1',
 }
@@ -633,29 +599,46 @@ function buildStack(id, pose) {
   return [...layers].sort(([a], [b]) => a - b)
 }
 
-const palettes = [0, 1, 2, 3, 4].map(stage => {
+const shared = [0, 1, 2, 3, 4].map(stage => {
   const colors = {}
   for (const [material, ramp] of Object.entries(ramps)) {
     const done = (simmered[material] || ramp).split(' ')
     colors[material] = ramp.split(' ').map((raw, i) => {
       const rgb = [0, 2, 4].map(offset => {
         const channel = hex => parseInt(hex.slice(offset, offset + 2), 16)
-        const t = material === 'octopus' && stage === 1 ? .72 : Math.min(1, stage / 2)
+        const t = Math.min(1, stage / 2)
         const value = channel(raw) * (1 - t) + channel(done[i]) * t
         return value * (1 - Math.max(0, stage - 2) * (offset ? 0.25 : 0.15))
       })
-      return [...rgb, material === 'octopus' && !stage ? 228 + i * 6 : 255]
+      return [...rgb, 255]
     })
   }
   return colors
 })
+
+// Decode the five stages once. Within a stage the five swatches go from
+// shadow to highlight as the sprite rotates under the light.
+const palettes = { fish:shared }
+for (const [id, materials] of Object.entries(foodRamps)) {
+  palettes[id] = shared.map((details, stage) => {
+    const colors = { ...details }
+    for (const [material, stages] of Object.entries(materials)) {
+      colors[material] = stages[stage].split(' ').map((hex, i) => {
+        const rgb = parseInt(hex, 16)
+        const alpha = material === 'octopus' && stage === 0 ? 228 + i * 6 : 255
+        return [rgb >> 16, rgb >> 8 & 255, rgb & 255, alpha]
+      })
+    }
+    return colors
+  })
+}
 
 function render(id, direction, stage, pose) {
   const shape=id+pose
   if (!stacks.has(shape)) stacks.set(shape, buildStack(id,pose))
   const a = direction * Math.PI * 2 / directions
   const c = Math.cos(a), s = Math.sin(a)
-  const colors = palettes[stage]
+  const colors = palettes[id][stage]
   const pixels = new Array(width * width)
   let left = width, top = width, right = 0, bottom = 0
   // Rotate every layer about the same pivot, compress depth and lift by z.
@@ -699,9 +682,8 @@ function render(id, direction, stage, pose) {
   return canvas
 }
 
-function frame(id, angle, cooked, pose=0) {
+function frame(id, angle, stage, pose=0) {
   const direction = Math.round(angle * directions / (2 * Math.PI)) & (directions - 1)
-  const stage = Math.round(Math.max(0, Math.min(2, cooked)) * 2)
   const key = id + ':' + direction + ':' + stage + ':' + pose
   if (!frames.has(key)) {
     // Keep a rolling selection of frames instead of every dish from earlier stages.
@@ -711,8 +693,8 @@ function frame(id, angle, cooked, pose=0) {
   return frames.get(key)
 }
 
-export function drawFood(ctx, id, x, y, angle = 0, scale = 1, cooked = 0, pose = 0) {
-  const sprite = frame(id, angle, cooked, pose)
+export function drawFood(ctx, id, x, y, angle = 0, scale = 1, stage = 0, pose = 0) {
+  const sprite = frame(id, angle, stage, pose)
   const w = Math.round(sprite.width * scale)
   const h = Math.round(sprite.height * scale)
   ctx.drawImage(sprite, Math.round(x - w / 2), Math.round(y - h / 2), w, h)

@@ -105,7 +105,7 @@ function simmer(ctx, t, mode) {
   ]) {
     const u = round(x + 2 * cos(y + t)), v = round(y + 1.6 * sin(x + t * 3))
     oval(u, v + 6, 17, 7, '#6d101bb2')
-    drawFood(ctx, id, u, v, angle + .06 * cos(x + t * 2), size, id === 'beef' ? .4 : 0)
+    drawFood(ctx, id, u, v, angle + .06 * cos(x + t * 2), size, 2)
     oval(u, v + 8, 10, 2, '#cf290eaa')
     r(u - 7, v + 7, 6, 1, '#ffcd51')
     r(u + 5, v + 8, 4, 1, '#ff8848')
@@ -168,7 +168,7 @@ function lift(ctx, t) {
     oval(499, top - 2, 2, 1, '#f95a27')
   }
   stick(x - 8, y - 8, 68)
-  drawFood(ctx, 'beef', x, y, 1.4 + .08 * cos(t * 2.1), 1.65)
+  drawFood(ctx, 'beef', x, y, 1.4 + .08 * cos(t * 2.1), 1.65, 2)
   stick(x - 3, y + 6, 87)
   for (let i = 0; i < 2; i++) {
     const phase = (t * 1.2 + i * .5) % 1

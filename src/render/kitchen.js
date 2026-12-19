@@ -4,7 +4,7 @@ import { ctx, r, box, oval, text, spark, toolIcon, cream, green, gold, ink } fro
 import { drawFood } from './food.js'
 import { drawTavern, drawSip } from './tavern.js'
 import { drawPot, drawChimney, drawLip, drawSteam, brothColor } from './pots/pot.js'
-import { quality, instruction, heat, fishPosition } from '../game/game.js'
+import { foodStage, quality, instruction, heat, fishPosition } from '../game/game.js'
 import { sideAt, wants } from '../game/dual.js'
 import { foods } from '../game/menu.js'
 
@@ -65,8 +65,7 @@ function piece(g,p,t,playing) {
     oval(p.x,y+7,14,6,'#7894a0')
   }
   ctx.globalAlpha = 1-p.depth*.61
-  const cook = p.age < p.time ? p.age/p.time : min(2,1+(p.age-p.time)/(2.7*g.window))
-  drawFood(ctx,p.id,p.x,y,angle,1.13-p.depth*.18,cook,pose)
+  drawFood(ctx,p.id,p.x,y,angle,1.13-p.depth*.18,foodStage(g,p),pose)
   ctx.globalAlpha = 1
   if (!p.lift) waterline(g,p,t,y)
   if (p.frozen) {
@@ -211,8 +210,8 @@ export function feedback(events,t,dy) {
       const f=max(0,(a-.09)/.56)
       const x=e.x+(e.destX-e.x)*f*f
       const y=e.y+dy+(e.dest-e.y-dy)*f*f - min(53,e.y*.48)*sin(f*Math.PI)
-      if (e.served) drawFood(ctx,e.id,x,y,e.angle+f*2,1.12-.55*f,1)
-      else drawFood(ctx,e.id,e.x,e.y+dy+14*f,e.angle+f,1.1*(1-f),e.secret ? 1 : 2)
+      if (e.served) drawFood(ctx,e.id,x,y,e.angle+f*2,1.12-.55*f,e.stage)
+      else drawFood(ctx,e.id,e.x,e.y+dy+14*f,e.angle+f,1.1*(1-f),e.stage)
     }
     for(let j=0;j<7;j++) {
       const d=10+27*a
