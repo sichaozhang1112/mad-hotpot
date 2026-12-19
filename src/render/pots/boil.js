@@ -25,6 +25,15 @@ const dx=new Float32Array(size), dy=new Float32Array(size)
 const height=new Float32Array(size), light=new Float32Array(size)
 const energyByMode = [1,.32,1.36,1.13,.62,.91,1.1,.95,1.28,.66]
 
+// On the stove, 0, 1/2 and 1 correspond to 蟹眼微沸, 翻花滚沸 and 猛火翻江.
+// Only amplitudes and vent sizes respond to the dial. Multiplying elapsed
+// time by the dial would send the whole pot backwards when turning it down.
+function energy(mode,intensity) {
+  if(intensity===undefined)return energyByMode[mode]
+  const fire=2*clamp(intensity)-1
+  return 1+abs(fire)*(energyByMode[fire<0?1:2]-1)
+}
+
 function hash(n) {
   let h=Math.imul(n ^ 1597334677, 2246822519)
   h=Math.imul(h ^ (h>>>15),3266489917)
@@ -166,8 +175,7 @@ export function prepareStock(source,kind,left,right) {
 
 // A coarse height field carries both the oil and its highlights. Specular
 // crests come from slope, while the actual oil follows horizontal transport.
-function flow(stock,mode,t) {
-  const heat=energyByMode[mode]
+function flow(stock,mode,t,heat,rolling) {
   const phi=t*.25
   for(let j=0;j<rows;j++) {
     const y=((j-1)*3-RY)/aspect
@@ -182,11 +190,11 @@ function flow(stock,mode,t) {
       let vx=3.4*swell-2.2*b+2*u
       let vy=1.9*a+1.1*c-1.5*u
       let h=.75*a+.67*b+.7*c
-      if(mode===2) {
+      if(rolling) {
         const roll=sin(y*.123+1.25*a-t*5.35)
-        h+=2.6*roll+max(roll,0)**4
-        vy+=4*roll
-        vx+=3*cos(y*.123-t*5.35)
+        h+=(2.6*roll+max(roll,0)**4)*rolling
+        vy+=4*roll*rolling
+        vx+=3*cos(y*.123-t*5.35)*rolling
       } else if(mode===3) {
         h+=.45*sin(2.2*c+x*.16+t*3.4)
       } else if(mode===4) {
@@ -271,9 +279,8 @@ const family=[4,2,7,6,3,4,5,4,2,2]
 const period=[1.28,2.12,1.1,1.14,1.74,1.37,1.34,1.57,.84,2.17]
 const capRadius=[8.1,3.4,9.3,5.5,4,6.7,7.5,8,3.5,10]
 const events=[]
-function erupt(stock,mode,t) {
+function erupt(stock,mode,t,amount=1,count=0) {
   const {key,pool}=stock
-  let count=0
   for(let i=0;i<vents[mode];i++) {
     const seed=i*2077+mode*937
     const theta=i*2.39996+hash(seed)*.2
@@ -338,9 +345,17 @@ function erupt(stock,mode,t) {
       const p=round(x)+W*round(y), zone=pool[p]
       if(!zone || (vent && zone!==vent))continue
       const strength=(j===0 ? 1.15:.33+.68*hash(id+14))*surge*(.72+.43*hash(id+5))
-      const radius=max(1.1,min(13,size*strength))*(.72+.28*stock.fade[p])
+      let radius=max(1.1,min(13,size*strength))*(.72+.28*stock.fade[p])
+      if(amount<1) {
+        // A few vents nucleate first. Grow their area as heat reaches the
+        // others, instead of swapping all the bubble positions at once.
+        const onset=hash(ventSeed+87)*.37
+        if(amount<=onset)continue
+        radius*=sqrt((amount-onset)/(1-onset))
+        if(radius<.75)continue
+      }
       const e=events[count]??={}
-      e.x=x;e.y=y;e.r=radius;e.age=age;e.zone=zone;e.seed=id
+      e.x=x;e.y=y;e.r=radius;e.age=age;e.zone=zone;e.seed=id;e.mode=mode
       // Warm up the surface, then collapse through it, leaving a moving swell.
       e.burst=.25+hash(id+43)*.12+(mode===9?.13:0)
       if(radius>2.3) push(e,stock)
@@ -460,7 +475,7 @@ function burst(dot,x,y,e,p,mode) {
   }
 }
 
-function bubbles(stock,out,count,mode) {
+function bubbles(stock,out,count) {
   let zone
   function dot(x,y,color) {
     const i=y*W+x
@@ -477,15 +492,14 @@ function bubbles(stock,out,count,mode) {
       const lean=sin(e.seed*.38+f*1.6)*r*.19
       if(r>3)wake(dot,x,y,r*1.31,1-f,1,p)
       cap(dot,x,y,r,lean,p)
-    } else burst(dot,x,y,e,p,mode)
+    } else burst(dot,x,y,e,p,e.mode)
   }
 }
 
 // Patches of foam follow the surface current, with the smallest beads
 // gathering on their lee edges. Stable seeds avoid new noise every frame.
-function froth(stock,out,mode,t) {
+function froth(stock,out,mode,t,clusters) {
   const dense=mode===4
-  const clusters=dense?40:mode===2?21:mode===0?13:mode===1?7:5
   for(let i=0;i<clusters;i++){
     const theta=i*2.4
     const r=dense && i%3===0 ? 45+62*hash(i) : 104+10*hash(123+i)
@@ -498,6 +512,7 @@ function froth(stock,out,mode,t) {
     const scale=.83+.17*sin(i+t*1.4)
     for(let j=0;j<(dense?39:9);j++){
       const id=i*307+j*173
+      if(i+1>clusters && i+hash(id+37)>clusters)continue
       const a=hash(id+1)*tau
       const span=(dense?21:11)*sqrt(hash(id+11))*scale
       const u=span*cos(a),v=span*sin(a)*.49
@@ -542,10 +557,23 @@ export function drift(stock,mode,t,x,y) {
   return [round(tx),round(ty)]
 }
 
-export function renderLiquid(stock,mode,t,out,stain=0) {
+export function renderLiquid(stock,mode,t,out,stain=0,intensity) {
   stain=stock.oil ? clamp(stain) : 0
-  flow(stock,mode,t)
-  const count=erupt(stock,mode,t)
+  let count, clusters
+  if(intensity===undefined) {
+    flow(stock,mode,t,energyByMode[mode],mode===2?1:0)
+    count=erupt(stock,mode,t)
+    clusters=mode===4?40:mode===2?21:mode===0?13:mode===1?7:5
+  } else {
+    const fire=2*clamp(intensity)-1
+    mode=0
+    flow(stock,mode,t,energy(mode,intensity),max(0,fire))
+    // Keep the established vents active while the new wave crests build.
+    const simmer=fire<0 ? 1+fire : 1-fire*fire
+    count=simmer>0 ? erupt(stock,0,t,simmer) : 0
+    if(fire) count=erupt(stock,fire<0?1:2,t,abs(fire),count)
+    clusters=13+fire*(fire<0?6:8)
+  }
   shadeField()
   refract(stock,out,stain)
   if(stain) {
@@ -555,22 +583,22 @@ export function renderLiquid(stock,mode,t,out,stain=0) {
     for(const key in stock.mild)mild[key]=mix(stock.mild[key],stock.hot[key],stain)
     stock={...stock,mild}
   }
-  froth(stock,out,mode,t)
-  bubbles(stock,out,count,mode)
+  froth(stock,out,mode,t,clusters)
+  bubbles(stock,out,count)
 }
 
-export function vapor(c,kind,t,mode,cx,cy,rx,ry) {
+export function vapor(c,kind,t,mode,cx,cy,rx,ry,intensity) {
   c.save()
-  const energy=energyByMode[mode]
+  const heat=energy(mode,intensity)
   c.fillStyle=kind==='ice'?'#e6fcff':'#fff2d8'
-  const count=round(9+10*energy)
+  const count=intensity===undefined ? round(9+10*heat) : 6+13*heat
   for(let i=0;i<count;i++){
     const slot=hash(953*i+43)*1.76-.88
     const x=cx+slot*rx, y=cy-ry*sqrt(1-slot*slot)*(.68+.25*hash(i+21))
-    const phase=i*.618+t*(.18+.13*energy+.15*hash(i*13))
+    const phase=i*.618+t*(.18+.13*(intensity===undefined?heat:1)+.15*hash(i*13))
     const age=phase-floor(phase)
-    const lift=age*(65+28*energy)
-    const width=(3+3*energy)*(1+age)
+    const lift=age*(65+28*heat)
+    const width=(3+3*heat)*(1+age)
     const sway=4+6*hash(i*660)
     for(let j=0;j<24;j++) {
       const up=lift-2*j
@@ -580,7 +608,7 @@ export function vapor(c,kind,t,mode,cx,cy,rx,ry) {
       const offset=sin(a)*sway+up*(.12+.16*sin(t*.83+x))+.26*sway*sin(a*2.3+phase)
       const w=round(width*stretch*(.74+.28*cos(a*1.5)))
       const u=round(x+offset), v=round(y-up)
-      const alpha=(.065+.072*energy)*sin(age*PI)*stretch
+      const alpha=(.065+.072*heat)*sin(age*PI)*stretch*min(1,count-i)
       c.globalAlpha=alpha*.36
       c.fillRect(u-w-3,v,2*w+7,2)
       c.globalAlpha=alpha

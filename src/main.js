@@ -1,7 +1,8 @@
 import metadata from '../package.json' with { type:'json' }
 import { kits } from './game/skills.js'
 import { sideAt, sideForDrop, rinse, transfer, wants, needed } from './game/dual.js'
-import { workshop, drawWorkshop, cycle } from './render/workshop.js'
+import { workshop, drawWorkshop, cycle, chooseFire } from './render/workshop.js'
+import { fireControl, fires } from './render/fire.js'
 import { brothColor, boils } from './render/pots/pot.js'
 import { canvas as pixels, ctx, r } from './render/art.js'
 import { canvas, ui, box, text, icon, star, cream, gold, green, ink, shade, present } from './render/interface.js'
@@ -9,13 +10,13 @@ import { destination, trip, traveller } from './map/journey.js'
 import { kitchen, utensil, carriedFood, feedback } from './render/kitchen.js'
 import { drawFood } from './render/food.js'
 import { tools, regions, foods, menu } from './game/menu.js'
-import { roundFor, rating, tick, pick, addFood, useTool, toolFor, cookSeconds } from './game/game.js'
+import { roundFor, rating, tick, pick, addFood, useTool, toolFor, cookSeconds, setFire, advanceFire } from './game/game.js'
 import { drawTitle } from './render/title/index.js'
 import { drawWorld, nodes, provinceAt } from './map/world.js'
 import { tableLayout } from './render/tavern.js'
 import { drawOrders, ticketX, plateLabels, brothTools } from './render/orders.js'
 import { drawShop, drawCoin, drawSupplies } from './render/shop.js'
-import { newWallet, reward, sip, buy, useItem } from './game/shop.js'
+import { newWallet, reward, sip, buy, useItem, ownsKit, buyKit } from './game/shop.js'
 import { setAudio, sound } from './audio.js'
 
 const { max, min, round, floor, sin } = Math
@@ -24,16 +25,16 @@ const reviewing = document.body.hasAttribute('data-review')
 const saveKey = 'mad-hotpot-v1'
 let boil=0, kit=0, study
 let hasSave = false
-let wallet = newWallet()
+let wallet = newWallet(reviewing ? {coins:240} : undefined)
 let progress = menu.map(() => 0), muted = false, storageWarning = false
 try {
   const saved = !reviewing && JSON.parse(localStorage.getItem(saveKey))
   if (saved) {
     muted = !!saved.muted
     if (Number.isInteger(saved.boil) && boils[saved.boil]) boil=saved.boil
-    if (Number.isInteger(saved.kit) && kits[saved.kit]) kit=saved.kit
     wallet = newWallet(saved.wallet)
     progress = progress.map((_,i) => [1,2,3].includes(saved.stars?.[i]) ? saved.stars[i] : 0)
+    if (ownsKit(wallet,progress,saved.kit)) kit=saved.kit
     hasSave = saved.started === true || progress.some(Boolean) || Object.values(wallet).some(Boolean)
   }
 } catch { storageWarning = true }
@@ -49,6 +50,7 @@ function unlocked() {
 }
 
 let titleChoice = hasSave ? 1 : 0
+let unlockedKit=-1
 let g, scene = 'title', overlay = '', tool = 0, preview
 let w, h, pad, dy, off, orderX, px = -500, py = -500, t = 0, last = 0, poke = -1, actionTool = 0
 let held, layout, sipStart=-2, notice='', noticeUntil=0, paid=0, shopReturn='', shopNotice=''
@@ -116,6 +118,7 @@ function selectTitle(choice) {
     }
     progress.fill(0)
     wallet=newWallet()
+    kit=0
   } else if (choice) {
     if (hasSave) load(unlocked())
     return
@@ -169,7 +172,9 @@ function finish() {
   const n = rating(g)
   held=null
   paid=reward(wallet,n,progress[g.index])
+  const owned=kits.map((_,i)=>ownsKit(wallet,progress,i))
   progress[g.index] = max(progress[g.index],n)
+  unlockedKit=kits.findIndex((_,i)=>!owned[i] && ownsKit(wallet,progress,i))
   save()
   sound(n===3?'win':'lose')
   scene = 'end'
@@ -201,16 +206,39 @@ function say(message) {
   noticeUntil = t+2
 }
 
-function openWorkshop() {
-  study=workshop(boil,kit,g.index)
+function openWorkshop(page=0,auto=false) {
+  study=workshop(boil,kit,g.index,g.fire,auto)
+  study.page=page
   openPanel('studio')
 }
 
+function purchaseKit() {
+  const result=buyKit(wallet,progress,study.kit)
+  if (result.ok) {
+    save()
+    sound('perfect')
+  }
+}
+
 function applyWorkshop() {
+  if (!reviewing && !ownsKit(wallet,progress,study.kit)) {
+    study.page=1
+    return
+  }
   kit=study.kit
   boil=study.boil
   save()
   load(reviewing ? study.index : g.index)
+  setFire(g,study.burner.fire)
+  g.intensity=study.burner.intensity
+}
+
+function adjustFire(level) {
+  if (!setFire(g,level)) return
+  if (scene!=='play') return
+  if (g.flare) return say('爆火结束后恢复'+fires[level])
+  if (g.chill>0) return say('沙漏结束后恢复'+fires[level])
+  say(fires[level]+(level>2?' · 火候变化更快，及时捞菜':level<2?' · 慢慢煨，留足出餐时间':' · 标准火力'))
 }
 
 function selectSide(side) {
@@ -378,15 +406,18 @@ function hud(hover,needs) {
     smallButton(right-23,8,'help','玩法',()=>openPanel('pause'))
     const y=h-36
     button(145,y,62,'试锅间',openWorkshop)
-    text(kits[kit].name,336,y+12,gold)
+    button(305,y,74,kits[kit].name,()=>openWorkshop(1))
+    text('点火焰调火',256,10,gold)
+    fireControl(g,t,18,area,adjustFire)
     const startHover=area(215,y,82,24,begin,'开涮')
     box(215,y,82,24,startHover?'#fffdf4':'#f7e9cd',1.2)
     text('开 涮',248,y+12,ink)
     icon('next',278+(startHover?2:0),y+12,ink)
   } else {
     drawOrders(g,orderX,right,t)
-    text(clock(g.left),256,18,g.left<=10?'#ffac84':cream,'center',15)
-    text(g.score+' / '+g.target,256,34,gold)
+    text(clock(g.left),256,15,g.left<=10?'#ffac84':cream,'center',15)
+    text(g.score+' / '+g.target,256,30,gold)
+    fireControl(g,t,g.level.kind==='beijing'?h-56:38,area,adjustFire)
     const active=[]
     if(g.boost.float>g.elapsed) active.push('上浮 '+Math.ceil(g.boost.float-g.elapsed)+'秒')
     if(g.boost.extra>g.elapsed) active.push('出餐+20 '+Math.ceil(g.boost.extra-g.elapsed)+'秒')
@@ -442,7 +473,7 @@ function pausePanel() {
   text(scene==='ready' ? '涮锅指南' : '暂停歇筷',256,y+22,gold,'center',20)
   const tips = [
     '点桌上菜盘下锅，或拖到锅里选位置。慢菜先下。',
-    '左上角是待出餐订单，右边预告下一单。',
+    '点火焰或按上下键调火。升降温都需要时间。',
     '绿条最佳，黄条可吃。按单捞菜，超时会扣分。',
     '1 筷子夹菜。2 漏勺托起沉底食材和大蟹。',
     g.side?'3 汤勺捞豆腐、丸子。Q 红具，E 白具。':'3 汤勺捞丸子、豆腐、水饺和蛋，也能化冰。',
@@ -465,6 +496,7 @@ function results() {
   box(120,y,272,200,'#211d1bf7',4)
   text(mastered?'火锅大宗师':won?'三星通关':g.completed===g.total?'火候差一点':'时间到啦',256,y+24,gold,'center',20)
   for (let i=0;i<3;i++) star(211+42*i,y+56,i<rating(g),3)
+  if (unlockedKit>=0) text('新器具  '+kits[unlockedKit].name+'  已解锁',256,y+76,green)
   text('得分 '+g.score+' / '+g.target+'    完美 '+g.perfects+' 次    最高连击 '+g.bestCombo,256,y+91)
   const rest = g.total-g.completed
   text(mastered?'十二道馆全部点亮，收齐 108 颗星！':won && reviewing?'本次试玩不写入存档':won?'解锁下一锅  '+menu[g.index+1].name:
@@ -581,6 +613,7 @@ function draw(now) {
   hovering = false
   tip = ''
   if (!overlay && scene==='play') advance(dt)
+  if (!overlay && scene==='ready') advanceFire(g,dt)
   const playing=scene==='play'
   const atTable=!overlay && (playing || scene==='ready')
   const hover=atTable && !held ? tableHit(px,py) : -1
@@ -589,7 +622,7 @@ function draw(now) {
   const target = playing && !overlay && !held && inPot ? pick(g,px,py-dy,tool) : null
   const focus = target?.entry?.at>t || (g?.side && target && effects.some(e=>e.slot===target.n && t-e.born<.75)) ? null : target
   if (overlay==='studio') {
-    drawWorkshop(study,t,w,h,area,button,applyWorkshop,back,reviewing)
+    drawWorkshop(study,t,dt,w,h,area,button,applyWorkshop,back,{reviewing,wallet,progress,purchase:purchaseKit})
     text(version,302,15,'#d0b7a5')
   } else if (scene==='title') titleScreen()
   else if (overlay==='map') mapScreen()
@@ -606,13 +639,13 @@ function draw(now) {
       const difference=g.stain-(g.stainView||0)
       g.stainView=(g.stainView||0)+min(dt,max(-dt,difference))
     }
-    kitchen(g,t,w,h,dy,playing,focus,table,boil)
+    kitchen(g,t,w,h,dy,playing,focus,table)
     effects = effects.filter(e=>t-e.born<1.2)
     feedback(effects,t,dy)
     if (!overlay && scene!=='end') {
       if (held?.piece) utensil(g,px,py-dy,dy,held.tool,null,.5,t)
       else if (held) carriedFood(g.level.items[held.index],px,py,t,kit,sideAt(g,px,py-dy))
-      else if (inPot) {
+      else if (inPot && !(playing && g.level.kind!=='beijing' && py<58 && px>=217 && px<326)) {
         const jab=max(0,1-(t-poke)*3.8)
         utensil(g,px,py-dy,dy,jab?actionTool:tool,jab?null:focus,jab,t)
       }
@@ -621,7 +654,7 @@ function draw(now) {
     present(pad)
     if (overlay==='shop') {
       dim()
-      drawShop(wallet,off,area,purchase,back,shopNotice)
+      drawShop(wallet,off,area,purchase,back,shopNotice,scene==='ready'?()=>openWorkshop(1):null)
     } else if (overlay==='pause') pausePanel()
     else if (scene==='end') {
       actions=[]
@@ -713,8 +746,10 @@ window.addEventListener('keydown',e=>{
   if (overlay==='studio') {
     if (e.key==='Escape') back()
     else if (e.key==='Enter') applyWorkshop()
+    else if (!study.page && !study.gallery && ['ArrowDown','ArrowUp'].includes(e.key)) cycle(study,e.key==='ArrowUp'?1:-1)
     else if (e.key==='ArrowLeft' || e.key==='ArrowRight') cycle(study,e.key==='ArrowLeft'?-1:1)
-    else if (study.page<2 && /^[0-9]$/.test(e.key)) study[study.page?'kit':'boil']=(Number(e.key)+9)%10
+    else if (!study.page && !study.gallery && /^[1-5]$/.test(e.key)) chooseFire(study,Number(e.key)-1)
+    else if ((study.page===1 || (!study.page && study.gallery)) && /^[0-9]$/.test(e.key)) study[study.page?'kit':'boil']=(Number(e.key)+9)%10
     else if (e.key.toLowerCase()==='m') toggleMute()
     else return
     e.preventDefault()
@@ -735,7 +770,10 @@ window.addEventListener('keydown',e=>{
   }
   if (e.key==='Escape') back()
   else if (e.key.toLowerCase()==='m') toggleMute()
-  else if (e.code==='KeyQ' || e.code==='KeyE') selectSide(e.code==='KeyQ'?'red':'white')
+  else if (!overlay && scene!=='end' && ['ArrowUp','ArrowDown'].includes(e.key)) {
+    e.preventDefault()
+    adjustFire(g.fire+(e.key==='ArrowUp'?1:-1))
+  } else if (e.code==='KeyQ' || e.code==='KeyE') selectSide(e.code==='KeyQ'?'red':'white')
   else if (e.code==='KeyD') supply('drink')
   else if (e.code==='KeyF') supply('chill')
   else if (e.code==='KeyG') supply('lift')
@@ -756,6 +794,6 @@ window.addEventListener('resize',resize)
 resize()
 if (reviewing) {
   load(2)
-  openWorkshop()
+  openWorkshop(0,true)
 }
 document.fonts.load('10px Pixel').then(()=>requestAnimationFrame(draw))

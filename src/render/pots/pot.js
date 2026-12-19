@@ -128,7 +128,8 @@ function stove(c, kind, index) {
   oval(c, 256, 195, 86, 44, '#230e18')
 }
 
-function flames(c, t) {
+function flames(c, t, intensity = .5) {
+  const scale = .3 + 1.4 * Math.max(0, Math.min(1, intensity))
   for (let i = -71; i <= 71; i++) {
     const x = 256 + i
     const y = 195 + arc(i, 86, 44)
@@ -137,7 +138,7 @@ function flames(c, t) {
       rect(c, x, y, 1, 2, '#96281e')
       continue
     }
-    const height = round(5 + sin(i * .53 + t * 4) * 2 + sin(i * 1.4 - t * 11) + sin(i * .3 + t * 9) * 2)
+    const height = round(scale * (5 + sin(i * .53 + t * 4) * 2 + sin(i * 1.4 - t * 11) + sin(i * .3 + t * 9) * 2))
     rect(c, x, y - 11, 1, 12, '#942124')
     rect(c, x, y - height - 2, 1, height + 3, '#fa4017')
     rect(c, x, y - height, 1, height + 1, '#ff9219')
@@ -875,21 +876,21 @@ function cookware(kind, index) {
   return vessels.get(index)
 }
 
-export function drawPot(c, kind, t, index, boil = 0, stain = 0) {
+export function drawPot(c, kind, t, index, boil = 0, stain = 0, intensity) {
   if (index >= 24) final.drawBody(c, index, t)
   else if (index >= 12) south.drawBody(c, index, t)
   else {
     const pot = cookware(kind, index)
     c.drawImage(pot.base, 0, 0)
-    if (![1, 6, 8, 9, 10, 11].includes(index)) flames(c, t)
+    if (![1, 6, 8, 9, 10, 11].includes(index)) flames(c, t, intensity)
     c.drawImage(pot.shell, 0, 0)
   }
-  drawBoil(c, kind, t, boil, index, 256, 131, 124, 71, stain)
+  drawBoil(c, kind, t, boil, index, 256, 131, 124, 71, stain, intensity)
   partitions(c, kind, index)
   if (kind === 'beijing') oval(c, 257, 134, 38, 21, '#69271785')
 }
 
-export function drawBoil(c, kind, t, mode = 0, index = 0, cx = 256, cy = 131, rx = 124, ry = 71, stain = 0) {
+export function drawBoil(c, kind, t, mode = 0, index = 0, cx = 256, cy = 131, rx = 124, ry = 71, stain = 0, intensity) {
   if (!liquid) {
     const canvas = document.createElement('canvas')
     canvas.width = 249
@@ -902,11 +903,11 @@ export function drawBoil(c, kind, t, mode = 0, index = 0, cx = 256, cy = 131, rx
   const key = index + ':' + kind
   if (!broths.has(key)) broths.set(key, surface(flavor, index, kind))
   const stock = broths.get(key)
-  renderLiquid(stock, mode, t, pixels, stain)
+  renderLiquid(stock, mode, t, pixels, stain, intensity)
   liquid.putImageData(frame, 0, 0)
   liquid.save()
   liquid.translate(-132,-60)
-  season(liquid, flavor, t, stock, mode)
+  season(liquid, flavor, t, stock, intensity===undefined ? mode : 0)
   liquid.restore()
   c.save()
   c.imageSmoothingEnabled = false
@@ -972,8 +973,8 @@ export function drawChimney(c, t) {
   c.restore()
 }
 
-export function drawSteam(c, kind, t, boil = 0, cx = 256, cy = 131, rx = 124, ry = 71) {
-  vapor(c, kind, t, boil, cx, cy, rx, ry)
+export function drawSteam(c, kind, t, boil = 0, cx = 256, cy = 131, rx = 124, ry = 71, intensity) {
+  vapor(c, kind, t, boil, cx, cy, rx, ry, intensity)
   c.save()
   if (kind === 'lava' || kind === 'galaxy' || kind === 'ice') {
     for (let i = 0; i < 22; i++) {

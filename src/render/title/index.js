@@ -29,7 +29,7 @@ export function drawTitle(t,w,h,off,selected,checkpoint,confirming,mode) {
     box((512-w)/2,0,w,h,'#150916bf',0)
     box(133,off+80,246,126,'#23171cfa',4)
     text('开始新游戏？',256,off+105,cream,'center',20)
-    text('将清空当前存档的星级、金币和道具',256,off+137,gold)
+    text('将清空星级、金币、道具和已解锁的器具',256,off+137,gold)
     for (const [i,label] of ['取消','确认重开'].entries()) {
       const x=207+i*98
       if (i===selected) box(x-43,off+165,86,26,i?'#bd311c':'#ffedc8',2)

@@ -95,12 +95,13 @@ function fish(g,t) {
   drawFood(ctx,'fish',f.x,f.y,f.angle+.11*sin(t*16),1.1,0,round(2*sin(t*14)))
 }
 
-export function kitchen(g,t,w,h,dy,playing,focus,table={},boil=0) {
+export function kitchen(g,t,w,h,dy,playing,focus,table={},boil) {
   drawTavern(ctx,t,w,h,g.region,g.index % 3,table)
   ctx.save()
   ctx.translate(0,dy)
   const { kind } = g.level
-  drawPot(ctx,kind,t,g.index,boil,g.stainView ?? g.stain)
+  const intensity=boil===undefined?g.intensity:undefined
+  drawPot(ctx,kind,t,g.index,boil,g.stainView ?? g.stain,intensity)
   if (g.flare) {
     oval(256,131,122,69,'#ff602244')
     for(let i=0;i<17;i++) {
@@ -118,7 +119,7 @@ export function kitchen(g,t,w,h,dy,playing,focus,table={},boil=0) {
   for (const p of pieces) if (p.y >= 131) piece(g,p,t,playing)
   fish(g,t)
   drawLip(ctx,kind,t,g.index)
-  drawSteam(ctx,kind,t,boil)
+  drawSteam(ctx,kind,t,boil,256,131,124,71,intensity)
   if (playing) {
     for (const p of pieces) gauge(g,p)
     if (focus) for (const i of [-1,1]) for (const j of [-1,1]) {

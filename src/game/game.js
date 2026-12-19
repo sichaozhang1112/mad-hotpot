@@ -1,8 +1,10 @@
 import { kits, discover, kitBonus } from './skills.js'
 import { dividerX, halfAt, slotHalf, sideForDrop, ticketSides, stainWhite, portionIndex } from './dual.js'
+import { fireRate, cookingTime } from './fire.js'
 import { menu, foods, spoons } from './menu.js'
 
 export { dividerX }
+export { setFire, advanceFire, fireRate } from './fire.js'
 export const toolFor = id => spoons.has(id) ? 2 : 0
 const { sin, cos, abs, max, min } = Math
 const clamp = x => max(0, min(1, x))
@@ -28,6 +30,7 @@ export function roundFor(index, kit=0) {
   const game = {
     index, region, level, total, queue, tickets: [], completed: 0, late: 0,
     kit, trail:[], found:[], boost:{float:0,extra:0}, handTime:0,
+    fire:2, intensity:.5, flare:false,
     get nextItems() { return this.queue[0]?.items ?? null },
     capacity: level.kind === 'grid' || level.kind === 'beijing' ? 9 : 11,
     pieces: [], score: 0, combo: 0, perfects: 0, bestCombo: 0,
@@ -184,20 +187,23 @@ export function position(g, pieces = g.pieces) {
 const brothRate = side => side === 'red' ? 1.3 : side === 'white' ? .85 : 1
 
 function baseHeat(g,p) {
-  if (g.flare) return 1.9
   if (g.level.kind === 'grid') return p.n === 4 ? 1.7 : p.n%2 ? 1 : .8
   if (g.level.kind === 'dual') return brothRate(g.stain === 1 ? 'red' : slotHalf(p.n))
   return 1
 }
 
 export function cookSeconds(g,id,side) {
-  const rate = brothRate(side) * (kits[g.kit].fast || 1)
+  const rate = fireRate(g) * brothRate(side) * (kits[g.kit].fast || 1)
   return Math.round(foods[id][1]/rate*10)/10
 }
 
-export function heat(g,p) {
+function localHeat(g,p) {
   const k=kits[g.kit]
   return baseHeat(g,p)*(p.age<p.time ? k.fast || 1 : k.slow || 1)
+}
+
+export function heat(g,p) {
+  return fireRate(g)*localHeat(g,p)
 }
 
 export function tick(g, dt) {
@@ -211,11 +217,11 @@ export function tick(g, dt) {
     if (dt<=0) return
   }
   dt = min(g.left, dt)
+  const cooking=cookingTime(g,dt)
   g.elapsed += dt
   g.left = max(0, g.left - dt)
   tickOrders(g, dt)
   if (g.fish) g.fish.stunned = max(0, g.fish.stunned - dt)
-  g.flare = g.level.trick === 'heat' && g.elapsed % 10 >= 7
   if (g.level.trick === 'frost' && g.elapsed >= g.nextFreeze) {
     const candidates = g.pieces.filter(p => !p.frozen && p.lift <= 0 && p.age < p.time)
     if (candidates.length) candidates[Math.floor(g.nextFreeze * 11) % candidates.length].frozen = true
@@ -224,11 +230,11 @@ export function tick(g, dt) {
   for (const p of g.pieces) {
     p.lift = max(0, p.lift-dt)
     if (p.frozen) continue
-    const rate=heat(g,p)
+    const rate=localHeat(g,p)
     const untilPeak=(p.time-p.age)/rate
-    if (untilPeak>0 && untilPeak<dt) {
-      p.age=p.time+(dt-untilPeak)*baseHeat(g,p)*(kits[g.kit].slow || 1)
-    } else p.age+=dt*rate
+    if (untilPeak>0 && untilPeak<cooking) {
+      p.age=p.time+(cooking-untilPeak)*baseHeat(g,p)*(kits[g.kit].slow || 1)
+    } else p.age+=cooking*rate
   }
   g.pieces = g.pieces.filter(p => p.age <= p.time + g.window * 2 + 2.5)
   position(g)

@@ -68,10 +68,15 @@ export function drawSupplies(g,wallet,y,area,onUse,t) {
   }
 }
 
-export function drawShop(wallet,off,area,onBuy,onClose,notice='') {
+export function drawShop(wallet,off,area,onBuy,onClose,notice='',openKits) {
   const y=off+34
   box(92,y,328,220,'#211d1bf7',4)
   text('火锅小铺',111,y+24,cream,'left',20)
+  if(openKits) {
+    const hover=area(218,y+12,76,23,openKits)
+    box(218,y+12,76,23,hover?cream:gold)
+    text('器具套装',256,y+24,ink)
+  }
   const balance=String(wallet.coins)
   drawCoin(395-balance.length*5-10,y+24)
   text(balance,395,y+24,gold,'right')

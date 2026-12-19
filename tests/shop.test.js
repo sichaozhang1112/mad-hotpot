@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { addFood, roundFor, tick, useTool } from '../src/game/game.js'
-import { buy, items, newWallet, refillCost, reward, sip, useItem } from '../src/game/shop.js'
+import { menu } from '../src/game/menu.js'
+import { kits } from '../src/game/skills.js'
+import { buy, buyKit, items, kitOffer, newWallet, ownsKit, refillCost, reward, sip, useItem } from '../src/game/shop.js'
 
 test('old or malformed saves cannot create credits or negative stock', () => {
   const empty = { coins: 0, chill: 0, lift: 0 }
@@ -19,6 +21,69 @@ test('only a three-star finish pays, with a smaller payout on replay', () => {
   assert.equal(reward(wallet, 2, 3), 0)
   assert.equal(reward(wallet, 3, 3), 10)
   assert.equal(wallet.coins, 40)
+})
+
+test('only the starter is free initially and all ten sets can be earned without spending coins', () => {
+  const wallet = newWallet()
+  const progress = menu.map(() => 0)
+  assert.deepEqual(kitOffer(0), { price: 0, stars: 0 })
+  assert.ok(ownsKit(wallet, progress, 0))
+  assert.ok(!buyKit(wallet, progress, 0).ok)
+  let earned = 0
+  for (let i = 1; i < kits.length; i++) {
+    const { price, stars } = kitOffer(i)
+    assert.ok(price > 0 && stars > earned && stars <= menu.length * 3)
+    while (earned < stars) {
+      assert.equal(ownsKit(wallet, progress, i), false, kits[i].name)
+      progress[Math.floor(earned / 3)]++
+      earned++
+    }
+    assert.equal(ownsKit(wallet, progress, i), true, kits[i].name)
+  }
+  assert.equal(kitOffer(kits.length - 1).stars, menu.length * 3)
+  assert.deepEqual(wallet, newWallet(), 'star rewards need no purchase records')
+})
+
+test('one first clear can buy bamboo early, saves it once and never refunds or charges again', () => {
+  const progress = [3]
+  const wallet = newWallet()
+  reward(wallet, 3, 0)
+  assert.ok(!ownsKit(wallet, progress, 1))
+  assert.ok(buyKit(wallet, progress, 1).ok)
+  assert.equal(wallet.coins, 0)
+  const loaded = newWallet(JSON.parse(JSON.stringify(wallet)))
+  assert.ok(ownsKit(loaded, progress, 1))
+  reward(loaded, 3, 0)
+  assert.ok(!buyKit(loaded, progress, 1).ok)
+  progress.push(3, 3)
+  assert.ok(!buyKit(loaded, progress, 1).ok)
+  assert.deepEqual(loaded, { coins: 30, chill: 0, lift: 0, kits: [1] })
+  assert.ok(!ownsKit(newWallet(), [], 1), 'a fresh campaign starts with no purchases')
+})
+
+test('an earned set and an unaffordable set both leave the wallet untouched', () => {
+  const progress = [3, 3, 3]
+  const wallet = newWallet({ coins: kitOffer(2).price - 1, lift: 2 })
+  const before = structuredClone(wallet)
+  assert.ok(!buyKit(wallet, progress, 1).ok)
+  assert.ok(!buyKit(wallet, progress, 2).ok)
+  assert.deepEqual(wallet, before)
+  wallet.coins++
+  assert.ok(buyKit(wallet, progress, 2).ok)
+  assert.equal(wallet.coins, 0)
+  assert.equal(wallet.lift, 2)
+})
+
+test('only unique valid purchase ids survive a save and invalid ids cannot spend credits', () => {
+  const invalid = [-1, 1.5, '2', null, {}, 'constructor', kits.length]
+  for (const ids of ['123', {}, [], [0, ...invalid]]) assert.deepEqual(newWallet({ kits: ids }), newWallet())
+  const wallet = newWallet({ coins: 300, kits: [2, 2, 0, ...invalid, 5] })
+  for (const id of invalid) {
+    assert.equal(kitOffer(id), undefined)
+    assert.equal(ownsKit(wallet, menu.map(() => 3), id), false)
+    assert.ok(!buyKit(wallet, [], id).ok)
+  }
+  assert.deepEqual(wallet, { coins: 300, chill: 0, lift: 0, kits: [2, 5] })
 })
 
 test('the free drink adds time to active guests only and cannot overfill patience', () => {

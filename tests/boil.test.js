@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { boils, drift, poolAt, prepareStock, renderLiquid } from '../src/render/pots/boil.js'
+import { boils, drift, poolAt, prepareStock, renderLiquid, vapor } from '../src/render/pots/boil.js'
 import { brothColor } from '../src/render/pots/pot.js'
 import { dividerX } from '../src/game/game.js'
 
@@ -14,11 +14,60 @@ function stock(kind,right=blue) {
   return prepareStock({getImageData:()=>({data})},kind,red,right)
 }
 
-function render(s,mode,t,stain) {
+function render(s,mode,t,stain,intensity) {
   const frame=new Uint32Array(width*height)
-  renderLiquid(s,mode,t,frame,stain)
+  renderLiquid(s,mode,t,frame,stain,intensity)
   return frame
 }
+
+test('the burner passes through the original three stocks without resetting a late-round animation', () => {
+  const s=stock('dual')
+  const t=94.7
+  for(const [intensity,mode] of [[0,1],[.5,0],[1,2]]) {
+    assert.deepEqual(render(s,5,t,.4,intensity),render(s,mode,t,.4),boils[mode].name)
+  }
+  // A small adjustment across a stop may shift individual pixels on a
+  // highlight but must not re-seed all the vents, even after a long game.
+  for(const stop of [.25,.5,.75]) {
+    const a=render(s,0,t,.4,stop-.0005)
+    const b=render(s,0,t,.4,stop+.0005)
+    const changed=a.filter((pixel,i)=>pixel!==b[i]).length
+    assert.ok(changed>0 && changed<width*height*.04)
+  }
+})
+
+test('every burner step stirs more liquid and raises more steam', () => {
+  const s=stock('spicy')
+  let motion=0, steam=0
+  for(const fire of [0,.25,.5,.75,1]) {
+    let changes=0, vaporArea=0
+    const c={save(){},restore(){},fillRect(x,y,w,h){vaporArea+=this.globalAlpha*w*h}}
+    let last=render(s,0,0,0,fire)
+    for(let i=1;i<=8;i++) {
+      const current=render(s,0,i/10,0,fire)
+      for(let j=0;j<current.length;j++)if(current[j]!==last[j])changes++
+      vapor(c,'spicy',i/10,0,256,131,124,71,fire)
+      last=current
+    }
+    assert.ok(changes>motion,'more of the surface should move at '+fire)
+    assert.ok(vaporArea>steam,'stronger steam at '+fire)
+    motion=changes
+    steam=vaporArea
+  }
+})
+
+test('changing heat keeps the charcoal shaft dry and the oil on the correct side', () => {
+  const copper=stock('beijing'), dual=stock('dual')
+  for(const intensity of [.12,.32,.63,.9]) {
+    const clear=render(dual,0,4.2,0,intensity)
+    const stained=render(dual,0,4.2,.5,intensity)
+    const broth=render(copper,0,4.2,0,intensity)
+    for(let i=0;i<clear.length;i++) {
+      assert.equal(Boolean(broth[i]),Boolean(copper.pool[i]))
+      if(dual.pool[i]!==2) assert.equal(stained[i],clear[i])
+    }
+  }
+})
 
 test('boiling changes over time and replaying a frame is independent of earlier previews', () => {
   const s=stock('spicy')

@@ -5,11 +5,14 @@ import { drawTavern } from './tavern.js'
 import { kitchen, feedback } from './kitchen.js'
 import { boils, brothColor } from './pots/pot.js'
 import { kits, catchWindow, expired } from '../game/skills.js'
-import { tools, menu } from '../game/menu.js'
-import { addFood, position, roundFor, useTool } from '../game/game.js'
+import { fireControl, fires, speed } from './fire.js'
+import { ownsKit, kitOffer } from '../game/shop.js'
+import { drawCoin } from './shop.js'
+import { tools, menu, foods } from '../game/menu.js'
+import { addFood, position, roundFor, useTool, advanceFire, setFire, cookSeconds } from '../game/game.js'
 import { sound } from '../audio.js'
 
-const tabs=['沸腾动效','器具套装','章鱼火候','连捞练习']
+const tabs=['火候试锅','器具套装','章鱼火候','连捞练习']
 const pots=[2,25,0,6,13,14,26,33,34,35]
 const samples=[
   { index:0, items:['beef','shrimp','lotus'] },
@@ -31,12 +34,20 @@ function prep(sample) {
   return {game,effects:[]}
 }
 
-export function workshop(boil,kit,index) {
-  return { page:0,boil,kit,index,food:true,zoom:false,recipe:0,trial:prep(samples[0]) }
+export function workshop(boil,kit,index,level,auto) {
+  const fire=auto?0:level
+  return { page:0,boil,kit,index,food:true,zoom:false,recipe:0,trial:prep(samples[0]),
+    auto,runTime:0,gallery:false,burner:{fire,intensity:fire/4} }
+}
+
+export function chooseFire(w,level) {
+  w.auto=false
+  setFire(w.burner,Math.min(4,Math.max(0,level)))
 }
 
 export function cycle(w,delta) {
-  if (w.page<2) {
+  if (!w.page && !w.gallery) chooseFire(w,w.burner.fire+delta)
+  else if (w.page<2) {
     const key=w.page?'kit':'boil'
     w[key]=(w[key]+delta+10)%10
   } else if (w.page===3) {
@@ -45,7 +56,15 @@ export function cycle(w,delta) {
   }
 }
 
-function demoPot(w,t,h,pad,off) {
+function demoPot(w,t,h,pad,off,dt) {
+  if(!w.gallery) {
+    if(w.auto) {
+      w.runTime+=dt
+      const phase=Math.floor(w.runTime/1.25)%8
+      setFire(w.burner,Math.min(phase,8-phase))
+    }
+    advanceFire(w.burner,dt)
+  }
   if (w.demo?.index!==w.index || w.food!==!!w.demo.pieces.length) {
     const g=w.demo=roundFor(w.index)
     g.fish=null
@@ -61,8 +80,10 @@ function demoPot(w,t,h,pad,off) {
   }
   const g=w.demo
   g.elapsed=t
+  g.intensity=w.burner.intensity
+  g.kit=w.kit
   position(g)
-  kitchen(g,t,512+pad*2,h,off,false,null,{},w.boil)
+  kitchen(g,t,512+pad*2,h,off,false,null,{},w.gallery?w.boil:undefined)
   if (w.zoom) {
     const width=512+pad*2
     const scale=Math.min(2,(h-24)/142)
@@ -108,10 +129,10 @@ function bench(w,t,h,pad,off,octopus) {
   for(let i=0;i<3;i++) text(octopus?['生鲜','转色','刚好'][i]:tools[i],114+i*142,198+off,cream)
 }
 
-function drill(w,t,h,pad,off,area,button) {
+function drill(w,t,h,pad,off,area) {
   const {game:g}=w.trial
   const trial=w.trial
-  kitchen(g,t,512+pad*2,h,off,false,null,{},w.boil)
+  kitchen(g,t,512+pad*2,h,off,false,null)
   feedback(trial.effects.filter(e=>t-e.born<1.2),t,off)
   present(pad)
   const elapsed=trial.start==null?0:t-trial.start
@@ -141,10 +162,29 @@ function drill(w,t,h,pad,off,area,button) {
   text(message,256,off+220,bonus?green:cream)
 }
 
-export function drawWorkshop(w,t,width,h,area,button,apply,back,reviewing) {
+function kitCounter(w,h,area,{wallet,progress,purchase,reviewing},owned) {
+  const {price,stars}=kitOffer(w.kit)
+  const total=progress.reduce((a,b)=>a+b,0)
+  drawCoin(38,48)
+  const unit=reviewing?'试玩币':'金币'
+  text(unit+' '+wallet.coins,49,48,gold,'left')
+  text('累计 '+total+' 星',468,48,cream,'right')
+  if(owned) {
+    text(w.kit===0?'初始赠送':'已解锁',256,h-65,green)
+    return
+  }
+  text(stars+' 星免费解锁   或',244,h-65,cream,'right')
+  const afford=wallet.coins>=price
+  const hover=afford && area(253,h-76,116,21,purchase)
+  box(253,h-75,116,19,afford?hover?cream:gold:'#201621ed')
+  text(afford?'花 '+price+' '+unit+'购买':price+' '+unit+' · 还差 '+(price-wallet.coins),311,h-65,afford?ink:'#ffce96')
+}
+
+export function drawWorkshop(w,t,dt,width,h,area,button,apply,back,market) {
+  const {reviewing,wallet,progress}=market
   const pad=(width-512)/2, off=Math.floor((h-288)/2)
-  if (w.page===0) demoPot(w,t,h,pad,off)
-  else if(w.page===3) drill(w,t,h,pad,off,area,button)
+  if (w.page===0) demoPot(w,t,h,pad,off,dt)
+  else if(w.page===3) drill(w,t,h,pad,off,area)
   else bench(w,t,h,pad,off,w.page===2)
   shade(-pad,0,width,82,.96)
   shade(-pad,h,width,-65,.98)
@@ -156,13 +196,42 @@ export function drawWorkshop(w,t,width,h,area,button,apply,back,reviewing) {
     if(w.page===i) box(x+9,24,44,1,gold,0)
   })
   button(348,4,46,'返回',back)
-  button(398,4,104,reviewing?'应用并试玩':'应用到本关',apply,true)
-  if(w.page<2) {
+  const owned=ownsKit(wallet,progress,w.kit)
+  if(!owned && !reviewing && w.page===1) text('解锁后可装备',450,15,'#cead9c')
+  else button(398,4,104,reviewing?'应用并试玩':owned?'应用到本关':'查看解锁',apply,true)
+  if(!w.page) {
+    button(10,h-31,82,'换锅 · '+menu[w.index].name,()=>{w.index=pots[(pots.indexOf(w.index)+1)%pots.length]})
+    button(420,h-31,83,w.zoom?'全景':'看特写',()=>{w.zoom=!w.zoom})
+    button(420,36,83,w.food?'只看汤':'加食材',()=>{w.food=!w.food})
+    button(336,36,81,w.gallery?'返回调火':'动效图鉴',()=>{w.gallery=!w.gallery})
+  }
+  if(!w.page && !w.gallery) {
+    const g=w.demo
+    const id=g.level.items[0]
+    text(fires[Math.round(g.intensity*4)],18,46,cream,'left',20)
+    button(69,35,78,w.auto?'暂停演示':'自动演示',()=>{
+      if(w.auto) chooseFire(w,Math.round(g.intensity*4))
+      else {
+        w.auto=true
+        w.runTime=w.burner.fire*1.25
+      }
+    })
+    const name=(g.side?'红汤':'')+foods[id][0]
+    const seconds=cookSeconds(g,id,g.side)
+    box(120,h-53,272,17,'#190f1be6')
+    text('火力 '+speed(g)+'    '+name+'约 '+seconds+' 秒    '+(w.auto?'自动演示中':'手动调火'),256,h-45,gold)
+    fireControl(w.burner,t,h-31,area,level=>chooseFire(w,level),true)
+  } else if(w.page<2) {
     const index=w.page?w.kit:w.boil
     const item=(w.page?kits:boils)[index]
     if(w.page===0) text(number(index)+'  '+item.name,18,46,cream,'left',20)
-    else text(number(index)+'  '+item.name,256,46,cream,'center',20)
-    const desc=w.page?'套装效果  '+item.detail:item.detail
+    else {
+      text(number(index)+'  '+item.name,256,46,cream,'center',20)
+      kitCounter(w,h,area,market,owned)
+      button(10,h-31,82,'上一套',()=>cycle(w,-1))
+      button(420,h-31,83,'下一套',()=>cycle(w,1))
+    }
+    const desc=(w.page?'套装效果  ':'标题动效  ')+item.detail
     const space=desc.length*10+15
     box(256-space/2,h-52,space,16,'#190f1bcc')
     text(desc,256,h-44,gold)
@@ -170,15 +239,9 @@ export function drawWorkshop(w,t,width,h,area,button,apply,back,reviewing) {
       const x=101+i*31
       const over=area(x,h-32,29,26,()=>{if(w.page) w.kit=i; else w.boil=i})
       if(index===i || over)box(x,h-30,28,22,index===i?gold:'#ffffff2d')
-      text(number(i),x+14,h-19,index===i?ink:cream)
-    }
-    if (!w.page) {
-      button(10,h-31,82,'换锅 · '+menu[w.index].name,()=>{w.index=pots[(pots.indexOf(w.index)+1)%pots.length]})
-      button(420,h-31,83,w.zoom?'全景':'看特写',()=>{w.zoom=!w.zoom})
-      button(420,36,83,w.food?'只看汤':'加食材',()=>{w.food=!w.food})
-    } else {
-      button(10,h-31,82,'上一套',()=>cycle(w,-1))
-      button(420,h-31,83,'下一套',()=>cycle(w,1))
+      const locked=w.page && !ownsKit(wallet,progress,i)
+      text(number(i),x+14,h-19,index===i?ink:locked?'#c29d86':cream)
+      if(w.page && !locked) box(x+10,h-12,8,1,index===i?ink:green,0)
     }
   } else if (w.page===2) {
     text('章鱼仔',256,48,cream,'center',20)

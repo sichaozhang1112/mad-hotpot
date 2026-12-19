@@ -1,12 +1,49 @@
+import { kits } from './skills.js'
+
 export const items = {
   chill: { name: '冰晶沙漏', key: 'F', price: 20, detail: '停火停表 5 秒，仍可捞菜' },
   lift: { name: '大漏勺', key: 'G', price: 10, detail: '把沉底的食材全部托起 5 秒' },
 }
 export const refillCost = 10
 
+// [early purchase price, total stars for free access], in workshop order.
+const offers = [
+  [0, 0], [30, 9], [60, 18], [80, 27], [100, 36],
+  [120, 54], [140, 63], [160, 81], [180, 90], [210, 108],
+]
+
+export function kitOffer(index) {
+  if (!Number.isInteger(index) || !offers[index]) return
+  const [price, stars] = offers[index]
+  return { price, stars }
+}
+
 export function newWallet(saved) {
   const count = n => Number.isSafeInteger(n) && n >= 0 ? n : 0
-  return { coins: count(saved?.coins), chill: count(saved?.chill), lift: count(saved?.lift) }
+  const wallet = { coins: count(saved?.coins), chill: count(saved?.chill), lift: count(saved?.lift) }
+  if (Array.isArray(saved?.kits)) {
+    const bought = saved.kits.filter(index => kitOffer(index)?.price)
+    if (bought.length) wallet.kits = [...new Set(bought)]
+  }
+  return wallet
+}
+
+export function ownsKit(wallet, progress, index) {
+  const offer = kitOffer(index)
+  if (!offer) return false
+  if (wallet.kits?.includes(index)) return true
+  return progress.reduce((sum, stars) => sum + stars, 0) >= offer.stars
+}
+
+export function buyKit(wallet, progress, index) {
+  const offer = kitOffer(index)
+  if (!offer) return { ok: false, text: '没有这套器具' }
+  if (ownsKit(wallet, progress, index)) return { ok: false, text: '已拥有这套器具' }
+  if (wallet.coins < offer.price) return { ok: false, text: '还差 ' + (offer.price - wallet.coins) + ' 金币' }
+  wallet.coins -= offer.price
+  wallet.kits ??= []
+  wallet.kits.push(index)
+  return { ok: true, text: '已解锁' + kits[index].name }
 }
 
 export function reward(wallet, stars, previousStars) {
