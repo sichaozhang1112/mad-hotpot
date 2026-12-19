@@ -19,6 +19,10 @@ const sky = ['#251447','#452285','#6940ce','#b986ff','#ffebff']
 const tips = [bamboo,bamboo,china,brass,surf,ice,black,leaf,silver,sky]
 const handles = [ruby,leaf,china,ruby,surf,ice,brass,china,copper,sky]
 const bowls = [silver,bamboo,china,copper,coral,ice,brass,china,copper,sky]
+const brothBands = {
+  red: ['#780b23','#cc0b23','#fa1e28','#ff4531','#ffb88b'],
+  white: ['#8a7358','#dccfa8','#fff0c7','#fffbe3','#ffffff'],
+}
 
 function glint({r},x,y,size,color=milk) {
   if (size < 1) return
@@ -143,7 +147,7 @@ function crystal({r},x,y,w) {
 
 // u is distance along the handle, v its perpendicular offset. Integer
 // screen diagonals keep even the narrowest bamboo tips continuous.
-function shaft(p,side,set,close,t) {
+function shaft(p,side,set,close,t,broth) {
   const {r,line,oval}=p
   const end=[65,62,62,59,61,63,60,61,64,62][set]+(side?0:3)
   const grip=side ? 34 : 29
@@ -158,6 +162,7 @@ function shaft(p,side,set,close,t) {
   }
 
   const gleam=9+((t*.4+set*.135)%1)*66
+  const collar=brothBands[broth]
   const first=side?0:12
   for(let j=first;j<=end*2;j++) {
     const u=j/2, gripEnd=u>=grip
@@ -219,6 +224,10 @@ function shaft(p,side,set,close,t) {
         if(band || u>14 && u%14<2) material=brass
         break
     }
+    // The dual-pot collar follows the shaft's bend and both moving chopsticks.
+    const edge=abs(u-28)
+    const wrapped=collar && edge<=8
+    if(wrapped) radius=side ? 3 : 4.5
     const mid=u+spine(u)
     const a=round(mid-radius), b=round(mid+radius)
     for(let x=a-1;x<=b+1;x++) {
@@ -237,6 +246,12 @@ function shaft(p,side,set,close,t) {
         color=abs(u-25-4*sin(t*3))<1.8?brass[4]:ink
       }
       if(abs(gleam-u)<1.3 && q<0) color=milk
+      if(wrapped) {
+        color=edge>=7 ? ink : edge>=5.5 ? brass[shade] : collar[shade]
+        // One gold inlay for red broth, two green inlays for clear broth.
+        const pin=broth==='red' ? edge : abs(edge-2)
+        if(pin<1.1 && abs(q)<1.1) color=broth==='red' ? brass[4] : surf[1]
+      }
       if(x<a || x>b) color=ink
       r(x,y,1,1,color)
     }
@@ -488,20 +503,20 @@ function spoon(p,tool,set,close,t) {
   glint(p,-11,-6,round(2*sin(t*4+set)))
 }
 
-export function drawUtensil(c,tool,x,y,close=0,set=0,t=0) {
+export function drawUtensil(c,tool,x,y,close=0,set=0,t=0,side) {
   c.save()
   c.translate(round(x),round(y))
   const p=painting(c)
   if(tool===0) {
-    shaft(p,-1,set,close,t)
-    shaft(p,1,set,close,t)
+    shaft(p,-1,set,close,t,side)
+    shaft(p,1,set,close,t,side)
     if(close>.6) {
       p.oval(0,3,1,2,brass[2])
       p.r(0,2,1,1,milk)
     }
   } else {
     c.translate(0,round(close*2))
-    shaft(p,0,set,close,t)
+    shaft(p,0,set,close,t,side)
     const sprite=bowl(tool,set)
     const dip=round(3*close)
     c.imageSmoothingEnabled=false

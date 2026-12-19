@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { foods, menu, regions, spoons } from '../src/game/menu.js'
+import { sideAt } from '../src/game/dual.js'
 import { addFood, instruction, pick, quality, rating, roundFor, tick, toolFor, useTool } from '../src/game/game.js'
 
 const sticks = 0, skimmer = 1, spoon = 2
@@ -27,7 +28,8 @@ test('each of the 12 regions has three tables and every recipe can actually be s
     }
     for (const id of offered) {
       assert.ok(foods[id]?.[1] > 0, level.name + ' ' + id)
-      assert.equal(addFood(g, id).id, id)
+      const p=level.kind==='dual' ? addFood(g,id,g.pieces.length%2?315:196,131) : addFood(g,id)
+      assert.equal(p.id,id)
       available.add(id)
     }
   }
@@ -230,7 +232,8 @@ test('split broths, the central grid cell and heat surges change cooking speed',
   const dual = start('红白鸳鸯')
   const lava = start('熔岩魔锅')
   for (let i=0; i<5; i++) addFood(grid, 'lotus')
-  for (let i=0; i<2; i++) addFood(dual, 'tripe')
+  addFood(dual, 'tripe',190,131)
+  addFood(dual, 'tripe',320,131)
   addFood(lava, 'octopus')
   wait(grid, 3)
   wait(dual, 3)
@@ -297,11 +300,13 @@ test('the timer cannot be revived by clicking after time expires', () => {
 // Prepare slower orders first. The skimmer uses the right-click shortcut.
 // The player waits 0.8s per action plus 0.3s for a tool change.
 function choose(g, capacity) {
-  const ready = g.pieces.filter(p => p.age >= p.time-.5 && !instruction(g,p,toolFor(p.id))).sort((a,b) => (b.age-b.time)-(a.age-a.time))
+  // Plan with the matching set, then charge time for actually switching below.
+  const check=p=>instruction(g.side ? {...g,side:sideAt(g,p.x,p.y)} : g,p,toolFor(p.id))
+  const ready = g.pieces.filter(p => p.age >= p.time-.5 && !check(p)).sort((a,b) => (b.age-b.time)-(a.age-a.time))
   if (ready.length) return [ready[0], toolFor(ready[0].id)]
   for (const p of g.pieces) {
     if (p.frozen) return [p, spoon]
-    if (p.age >= p.time-2 && instruction(g,p,toolFor(p.id))) return [p, skimmer]
+    if (p.age >= p.time-2 && check(p)) return [p, skimmer]
   }
   if (g.fish?.mud > .55 && !g.fish.stunned) return [g.fish, skimmer]
   if (g.pieces.length < capacity) {
@@ -325,6 +330,10 @@ function play(index, capacity = 6) {
     if (typeof p === 'string') {
       addFood(g,p)
     } else {
+      if(g.side && g.side!==sideAt(g,p.x,p.y)) {
+        g.side=sideAt(g,p.x,p.y)
+        wait(g,.3)
+      }
       if (wanted !== skimmer && tool !== wanted) {
         tool = wanted
         wait(g,.3)
@@ -361,7 +370,11 @@ test('food follows its own compartment and never disappears behind a chimney', (
   for (const i of [2, 6, 22, 25, 26, 30]) {
     const g = roundFor(i)
     for (let frame = 0; frame < 1200; frame++) {
-      while (g.pieces.length < g.capacity) addFood(g,g.level.items[0])
+      while (g.pieces.length < g.capacity) {
+        const id=g.level.items[0]
+        const p=g.side ? addFood(g,id,190,131) || addFood(g,id,320,131) : addFood(g,id)
+        assert.ok(p,'each empty position must be reachable')
+      }
       tick(g, .05)
       for (const p of g.pieces) {
         const x = p.x - 256, y = p.y - 131

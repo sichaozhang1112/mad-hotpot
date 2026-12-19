@@ -1,7 +1,7 @@
 import { dividerX } from '../../game/game.js'
 import * as south from './south-pots.js'
 import * as final from './final-pots.js'
-import { drift, prepareStock, renderLiquid, vapor } from './boil.js'
+import { drift, prepareStock, renderLiquid, stainColor, vapor } from './boil.js'
 export { boils } from './boil.js'
 
 const tau = Math.PI * 2
@@ -561,8 +561,13 @@ function broth(kind, x, y) {
   return soup[seasoning(kind, x, y)]
 }
 
-export function brothColor(kind, x, y, index) {
-  return broth(localStock[index] ?? kind, x, y)[2]
+export function brothColor(kind, x, y, index, stain = 0) {
+  const flavor = localStock[index] ?? kind
+  const color = broth(flavor, x, y)[2]
+  if (kind === 'dual' && stain > 0 && x >= dividerX(y)) {
+    return stainColor(color, broth(flavor, 170, 131)[2], stain)
+  }
+  return color
 }
 
 function currents(c, kind, random) {
@@ -870,7 +875,7 @@ function cookware(kind, index) {
   return vessels.get(index)
 }
 
-export function drawPot(c, kind, t, index, boil = 0) {
+export function drawPot(c, kind, t, index, boil = 0, stain = 0) {
   if (index >= 24) final.drawBody(c, index, t)
   else if (index >= 12) south.drawBody(c, index, t)
   else {
@@ -879,12 +884,12 @@ export function drawPot(c, kind, t, index, boil = 0) {
     if (![1, 6, 8, 9, 10, 11].includes(index)) flames(c, t)
     c.drawImage(pot.shell, 0, 0)
   }
-  drawBoil(c, kind, t, boil, index)
+  drawBoil(c, kind, t, boil, index, 256, 131, 124, 71, stain)
   partitions(c, kind, index)
   if (kind === 'beijing') oval(c, 257, 134, 38, 21, '#69271785')
 }
 
-export function drawBoil(c, kind, t, mode = 0, index = 0, cx = 256, cy = 131, rx = 124, ry = 71) {
+export function drawBoil(c, kind, t, mode = 0, index = 0, cx = 256, cy = 131, rx = 124, ry = 71, stain = 0) {
   if (!liquid) {
     const canvas = document.createElement('canvas')
     canvas.width = 249
@@ -897,7 +902,7 @@ export function drawBoil(c, kind, t, mode = 0, index = 0, cx = 256, cy = 131, rx
   const key = index + ':' + kind
   if (!broths.has(key)) broths.set(key, surface(flavor, index, kind))
   const stock = broths.get(key)
-  renderLiquid(stock, mode, t, pixels)
+  renderLiquid(stock, mode, t, pixels, stain)
   liquid.putImageData(frame, 0, 0)
   liquid.save()
   liquid.translate(-132,-60)

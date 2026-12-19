@@ -1,21 +1,22 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { boils, drift, poolAt, prepareStock, renderLiquid } from '../src/render/pots/boil.js'
+import { brothColor } from '../src/render/pots/pot.js'
 import { dividerX } from '../src/game/game.js'
 
 const width=249, height=143
 const red=['#240100','#6d1717','#ae2419','#d8461d','#ff8226','#ffce92']
 const blue=['#000044','#00117e','#133aaa','#275dda','#358be9','#9bd6ff']
 
-function stock(kind) {
+function stock(kind,right=blue) {
   // Matching initial pigment across all variants isolates motion from artwork.
   const data=new Uint8ClampedArray(width*height*4)
-  return prepareStock({getImageData:()=>({data})},kind,red,blue)
+  return prepareStock({getImageData:()=>({data})},kind,red,right)
 }
 
-function render(s,mode,t) {
+function render(s,mode,t,stain) {
   const frame=new Uint32Array(width*height)
-  renderLiquid(s,mode,t,frame)
+  renderLiquid(s,mode,t,frame,stain)
   return frame
 }
 
@@ -77,4 +78,49 @@ test('opposite sides of the S-shaped divider cannot borrow each other’s pigmen
       }
     }
   }
+})
+
+test('oil first spots the mild side, then covers it without tinting the red side or the rim', () => {
+  const s=stock('dual')
+  const clean=render(s,0,3.14)
+  let previous=0
+  for(const amount of [.15,.4,.7,1]) {
+    const frame=render(s,0,3.14,amount)
+    const bytes=new Uint8Array(frame.buffer)
+    let oily=0
+    for(let i=0;i<frame.length;i++) {
+      if(s.pool[i]!==2) assert.equal(frame[i],clean[i])
+      else if(bytes[4*i]>bytes[4*i+2]) oily++
+    }
+    assert.ok(oily>previous)
+    if(amount===.15) assert.ok(oily<s.pool.filter(z=>z===2).length*.1)
+    previous=oily
+  }
+  assert.deepEqual(render(s,0,3.14),clean,'a fresh round must reuse the pristine stock')
+})
+
+test('full contamination recolors all moving highlights, caps and froth, only on a split pot', () => {
+  const s=stock('dual'), bothHot=stock('dual',red)
+  for(const mode of boils.keys()) {
+    assert.deepEqual(render(s,mode,4.7,1),render(bothHot,mode,4.7))
+  }
+  for(const kind of ['spicy','grid','beijing']) {
+    const other=stock(kind)
+    assert.deepEqual(render(other,0,2.3,1),render(other,0,2.3))
+  }
+})
+
+test('splash and contact colors respect the curved boundary and each dish’s red stock', () => {
+  for(const index of [2,25]) for(const y of [94,131,166]) {
+    const x=dividerX(y)
+    const hot=brothColor('dual',x-8,y,index)
+    const mild=brothColor('dual',x+8,y,index)
+    const halfway=brothColor('dual',x+8,y,index,.5)
+    assert.notEqual(halfway,mild)
+    assert.notEqual(halfway,hot)
+    assert.equal(brothColor('dual',x+8,y,index,1),hot)
+    assert.equal(brothColor('dual',x-8,y,index,.5),hot)
+    assert.equal(brothColor('dual',x+8,y,index,0),mild)
+  }
+  assert.equal(brothColor('clear',300,120,9,1),brothColor('clear',300,120,9))
 })

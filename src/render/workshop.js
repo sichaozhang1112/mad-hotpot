@@ -10,7 +10,7 @@ import { addFood, position, roundFor, useTool } from '../game/game.js'
 import { sound } from '../audio.js'
 
 const tabs=['沸腾动效','器具套装','章鱼火候','连捞练习']
-const pots=[0,2,6,13,14,26,33,34,35]
+const pots=[2,25,0,6,13,14,26,33,34,35]
 const samples=[
   { index:0, items:['beef','shrimp','lotus'] },
   { index:13, items:['octopus','scallop','shrimp'] },
@@ -50,7 +50,10 @@ function demoPot(w,t,h,pad,off) {
     const g=w.demo=roundFor(w.index)
     g.fish=null
     const divided=['beijing','dual','grid'].includes(g.level.kind)
-    if(w.food) for(const id of g.level.items.slice(0,divided?7:5)) addFood(g,id)
+    if(w.food) for(const id of g.level.items.slice(0,divided?7:5)) {
+      if(g.side) addFood(g,id,g.pieces.length%2?315:196,131)
+      else addFood(g,id)
+    }
     for(const p of g.pieces) {
       if(!divided) p.n=Math.floor(p.n*8/5)
       p.age=p.time*.8
@@ -138,7 +141,7 @@ function drill(w,t,h,pad,off,area,button) {
   text(message,256,off+220,bonus?green:cream)
 }
 
-export function drawWorkshop(w,t,width,h,area,button,apply,back) {
+export function drawWorkshop(w,t,width,h,area,button,apply,back,reviewing) {
   const pad=(width-512)/2, off=Math.floor((h-288)/2)
   if (w.page===0) demoPot(w,t,h,pad,off)
   else if(w.page===3) drill(w,t,h,pad,off,area,button)
@@ -153,7 +156,7 @@ export function drawWorkshop(w,t,width,h,area,button,apply,back) {
     if(w.page===i) box(x+9,24,44,1,gold,0)
   })
   button(348,4,46,'返回',back)
-  button(398,4,104,'应用并试玩',apply,true)
+  button(398,4,104,reviewing?'应用并试玩':'应用到本关',apply,true)
   if(w.page<2) {
     const index=w.page?w.kit:w.boil
     const item=(w.page?kits:boils)[index]

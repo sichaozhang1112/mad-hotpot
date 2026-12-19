@@ -1,12 +1,15 @@
 import { kits, discover, kitBonus } from './skills.js'
+import { dividerX, halfAt, slotHalf, sideForDrop, ticketSides, stainWhite, portionIndex } from './dual.js'
 import { menu, foods, spoons } from './menu.js'
 
+export { dividerX }
 export const toolFor = id => spoons.has(id) ? 2 : 0
 const { sin, cos, abs, max, min } = Math
 const clamp = x => max(0, min(1, x))
 
 export function roundFor(index, kit=0) {
   const level = menu[index]
+  const dual = level.kind === 'dual'
   const region = Math.floor(index / 3)
   const total = 3 + Math.floor(index / 6)
   let portions = 0
@@ -18,7 +21,9 @@ export function roundFor(index, kit=0) {
     // Patience includes time for the slowest item, even in a cooler compartment.
     const slowest = max(...items.map(id => foods[id][1]))
     const duration = index === 0 ? 40 : Math.ceil(slowest * 1.25) + 18 - Math.floor(region * .6)
-    return { number: i+1, items, duration, left: duration }
+    const ticket = { number: i+1, items, duration, left: duration }
+    if (dual) ticket.sides = ticketSides(index, items, portions - size)
+    return ticket
   })
   const game = {
     index, region, level, total, queue, tickets: [], completed: 0, late: 0,
@@ -29,6 +34,10 @@ export function roundFor(index, kit=0) {
     target: Math.round(portions * (65 + index * .85) / 10) * 10,
     window: 2.15 - index * .02 + (kits[kit].tolerance || 0), elapsed: 0, left: 65 + 5 * region, nextFreeze: 4,
     fish: level.trick === 'fish' ? { stunned: 0 } : null,
+  }
+  if (dual) {
+    game.side = 'red'
+    game.stain = 0
   }
   arrive(game)
   position(game)
@@ -71,12 +80,19 @@ export function addFood(g, id, x, y) {
   if (g.ended || !g.level.items.includes(id) || g.pieces.length >= g.capacity) return null
   const aimed = x !== undefined || y !== undefined
   if (aimed && (!Number.isFinite(x) || !Number.isFinite(y))) return null
+  let half
+  if (g.level.kind === 'dual') {
+    if (aimed) half = halfAt(x, y)
+    else if (g.stain < 1) half = sideForDrop(g, id)
+  }
   const free = []
   for (let n = 0; n < g.capacity; n++) {
+    if (half && slotHalf(n) !== half) continue
     if (g.pieces.some(p => p.n === n)) continue
     free.push({ n, id, age: 0, time: foods[id][1], lift: 0, frozen: false })
     if (!aimed) break
   }
+  if (!free.length) return null
   // Match a drop to the moving positions now, not their initial layout.
   position(g, free)
   const distance = p => Math.hypot(x-p.x, y-p.y)
@@ -96,10 +112,6 @@ export function quality(g, p) {
   if (abs(delta) <= g.window) return 'perfect'
   if (abs(delta) < g.window * 2) return 'good'
   return delta < 0 ? 'raw' : 'burnt'
-}
-
-export function dividerX(y) {
-  return 256 + Math.round(25*sin((y-131)*Math.PI/71))
 }
 
 export function fishPosition(kind,t) {
@@ -169,15 +181,18 @@ export function position(g, pieces = g.pieces) {
   }
 }
 
+const brothRate = side => side === 'red' ? 1.3 : side === 'white' ? .85 : 1
+
 function baseHeat(g,p) {
   if (g.flare) return 1.9
   if (g.level.kind === 'grid') return p.n === 4 ? 1.7 : p.n%2 ? 1 : .8
-  if (g.level.kind === 'dual') return p.n%2 ? .85 : 1.3
+  if (g.level.kind === 'dual') return brothRate(g.stain === 1 ? 'red' : slotHalf(p.n))
   return 1
 }
 
-export function cookSeconds(g,id) {
-  return Math.round(foods[id][1]/(kits[g.kit].fast || 1)*10)/10
+export function cookSeconds(g,id,side) {
+  const rate = brothRate(side) * (kits[g.kit].fast || 1)
+  return Math.round(foods[id][1]/rate*10)/10
 }
 
 export function heat(g,p) {
@@ -235,49 +250,69 @@ export function pick(g, x, y, tool) {
   return best
 }
 
-export function instruction(g, p, tool) {
-  if (!p) return ''
-  if (p === g.fish) return '拍水驱鱼'
-  if (p.frozen) return '汤勺化冰'
-  if (tool === 1) return '托起食材'
+function blocked(g, p, tool) {
+  if (g.level.kind === 'dual' && g.side === 'white' && (g.stain === 1 || p === g.fish || slotHalf(p.n) === 'red')) return '红汤请换红具'
+  if (p.frozen) return tool === 2 ? '' : '汤勺化冰'
+  if (p === g.fish || tool === 1) return ''
   if (p.id === 'crab' && !p.lift) return '先用漏勺托住'
   if (toolFor(p.id) !== tool) return tool ? '换筷子' : '换汤勺'
   if (p.depth > .45 && !tool) return '等浮起或用漏勺'
   return ''
 }
 
+function crossesSoup(g, p) {
+  return g.level.kind === 'dual' && g.side === 'red' && g.stain < 1 && slotHalf(p.n) === 'white'
+}
+
+export function instruction(g, p, tool) {
+  if (!p) return ''
+  const message = blocked(g, p, tool)
+  if (message) return message
+  if (p === g.fish) return '拍水驱鱼'
+  if (p.frozen) return '汤勺化冰'
+  if (crossesSoup(g, p)) return g.stain >= 2/3 ? '再碰白汤会变红！换白具' : '红具会串汤，请换白具'
+  if (tool === 1) return '托起食材'
+  return ''
+}
+
 export function useTool(g, p, tool) {
-  if (!p || g.ended) return null
+  if (!p || g.ended || (p !== g.fish && !g.pieces.includes(p))) return null
   const kit=kits[g.kit]
+  const message = blocked(g, p, tool)
+  if (message) return { sound: 'click', text: message }
   if (p === g.fish) {
     if (tool !== 1 || p.stunned) return null
     p.stunned = kit.clear || 5
     return { sound: 'fish', text: '汤清了！' }
   }
-  if (!g.pieces.includes(p)) return null
-  if (p.frozen && tool === 2) {
+  const stain = crossesSoup(g, p) ? stainWhite(g) : ''
+  if (p.frozen) {
     p.frozen = false
     p.hold = 3
     p.lift = p.id === 'crab' ? 0 : 3
     return { sound: 'ice', text: '解冻！' }
   }
-  if (!p.frozen && tool === 1) {
+  if (tool === 1) {
     const lifted=[p]
     if (kit.extra) {
       const distance=q=>Math.hypot(q.x-p.x,q.y-p.y)
-      lifted.push(...g.pieces.filter(q=>q!==p && !q.frozen).sort((a,b)=>distance(a)-distance(b)).slice(0,kit.extra))
+      const nearby = g.pieces.filter(q => q !== p && !q.frozen &&
+        (g.level.kind !== 'dual' || slotHalf(q.n) === slotHalf(p.n)))
+      lifted.push(...nearby.sort((a,b)=>distance(a)-distance(b)).slice(0,kit.extra))
     }
     for (const q of lifted) {
       q.depth=0
       q.hold=q.lift=kit.lift || 5
     }
-    return { sound: 'lift', text: spoons.has(p.id) ? '托住了，换汤勺' : '托住了，换筷子' }
+    return { sound: 'lift', text: stain || (spoons.has(p.id) ? '托住了，换汤勺' : '托住了，换筷子') }
   }
-  const message = instruction(g, p, tool)
-  if (message) return { sound: 'click', text: message }
+  g.pieces.splice(g.pieces.indexOf(p), 1)
+  if (stain) {
+    g.trail.length = 0
+    return { sound: 'miss', text: stain, taken: true, served: false }
+  }
   const q = quality(g,p)
   const error = abs(p.age-p.time)/g.window
-  g.pieces.splice(g.pieces.indexOf(p), 1)
   if (q === 'raw' || q === 'burnt') {
     g.combo = 0
     g.trail.length=0
@@ -287,12 +322,21 @@ export function useTool(g, p, tool) {
     if (!g.left) g.ended = true
     return { sound: 'miss', text: (q === 'raw' ? '没熟' : '煮老了') + (loss ? ' -' + loss + '分' : '') + ' -2秒', taken:true }
   }
-  const ticket = g.tickets.filter(t => t.items.includes(p.id)).sort((a,b) => a.left-b.left)[0]
+  const side = g.stain === 1 ? 'red' : slotHalf(p.n)
+  const portion = t => portionIndex(t,p.id,side)
+  const ticket = g.tickets.filter(t => portion(t) !== -1).sort((a,b) => a.left-b.left)[0]
+  if (!ticket && g.order[p.id]) {
+    g.trail.length = 0
+    const text = g.stain === 1 ? '请先换白汤' : side === 'red' ? '这份要白汤' : '这份要红汤'
+    return { sound: 'miss', text, taken: true, served: false }
+  }
   if (!ticket) {
     const secret=discover(g,p.id,true)
     return {sound:secret?'perfect':'click', text:secret?secret.name+' +60':'尝鲜 · '+foods[p.id][0], taken:true, served:false, secret}
   }
-  ticket.items.splice(ticket.items.indexOf(p.id), 1)
+  const item = portion(ticket)
+  ticket.items.splice(item, 1)
+  ticket.sides?.splice(item, 1)
   const completed = ticket.items.length === 0
   if (completed) {
     g.completed++

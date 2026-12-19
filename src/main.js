@@ -1,5 +1,6 @@
 import metadata from '../package.json' with { type:'json' }
 import { kits } from './game/skills.js'
+import { sideAt, sideForDrop, rinse, transfer, wants, needed } from './game/dual.js'
 import { workshop, drawWorkshop, cycle } from './render/workshop.js'
 import { brothColor, boils } from './render/pots/pot.js'
 import { canvas as pixels, ctx, r } from './render/art.js'
@@ -12,7 +13,7 @@ import { roundFor, rating, tick, pick, addFood, useTool, toolFor, cookSeconds } 
 import { drawTitle } from './render/title/index.js'
 import { drawWorld, nodes, provinceAt } from './map/world.js'
 import { tableLayout } from './render/tavern.js'
-import { drawOrders, ticketX, plateLabels } from './render/orders.js'
+import { drawOrders, ticketX, plateLabels, brothTools } from './render/orders.js'
 import { drawShop, drawCoin, drawSupplies } from './render/shop.js'
 import { newWallet, reward, sip, buy, useItem } from './game/shop.js'
 import { setAudio, sound } from './audio.js'
@@ -212,6 +213,21 @@ function applyWorkshop() {
   load(reviewing ? study.index : g.index)
 }
 
+function selectSide(side) {
+  if (!g.side || held || scene!=='play' || overlay) return
+  if (side==='white' && g.stain===1) return say('两边都是红汤，先换汤再用白具')
+  g.side=side
+}
+
+function changeSoup() {
+  if (held || overlay || scene!=='play') return
+  const result=rinse(g)
+  if (result.ok) effects=[]
+  say(result.text)
+  if (result.ok) sound('drink')
+  if (g.ended) finish()
+}
+
 function openShop() {
   shopReturn = overlay
   shopNotice = ''
@@ -251,26 +267,36 @@ function drop(index,x,y,aimed) {
   if (scene!=='play' || overlay) return
   const id=g.level.items[index]
   const p=aimed ? addFood(g,id,x,y-dy) : addFood(g,id)
-  if (!p) return say('锅满了，先捞出一份')
+  if (!p) return say(g.side?'这一侧满了，请先捞菜':'锅满了，先捞出一份')
+  if (g.side) {
+    const side=sideAt(g,p.x,p.y)
+    const red=side==='red'
+    if(g.order[id] && !wants(g,id,side)) {
+      say(g.stain===1?'白汤已染红，换汤后重新下菜':red?'这份点的是白汤，请另下一份':'这份点的是红汤，请另下一份')
+    } else if(side!==g.side) say(red?'这份在红汤，按 Q 换红具再捞':'这份在白汤，按 E 换白具再捞')
+  }
   const start=aimed ? {x,y:y-7} : layout.plates[index]
   const duration=aimed ? .16 : .34
   p.entry={x:start.x,y:start.y,at:t+duration,duration}
   sound('drop')
 }
 
-function serve(which) {
+function serve(which,p) {
   if (scene!=='play' || overlay || held) return
-  const p=pick(g,px,py-dy,which)
+  p??=pick(g,px,py-dy,which)
   if (p?.entry?.at>t) return
   poke=t
   actionTool=which
   const numbers=g.tickets.map(ticket=>ticket.number)
+  const before=g.stain
   const e=useTool(g,p,which)
   if (!e) return
   sound(e.secret?'secret':e.sound)
   const destX=ticketX(orderX,numbers.indexOf(e.ticket))
-  effects.push({...e,broth:brothColor(g.level.kind,p.x,p.y,g.index),x:p.x,y:p.y,angle:p.angle,id:p.id,born:t,destX,dest:30})
-  if (e.secret) say(e.secret.name+' +60 分 · '+e.secret.text)
+  if(g.side) effects=effects.filter(f=>f.slot!==p.n)
+  effects.push({...e,slot:p.n,text:before!==g.stain?'串味！':e.text,broth:brothColor(g.level.kind,p.x,p.y,g.index,g.stain),x:p.x,y:p.y,angle:p.angle,id:p.id,born:t,destX,dest:30})
+  if (before!==g.stain) say(g.stain===1?'两边都辣了，换汤会清空右锅食材':'辣油进了白汤！按 E 换白具')
+  else if (e.secret) say(e.secret.name+' +60 分 · '+e.secret.text)
   else if (e.completed && !g.ended) say('第 '+e.ticket+' 单已出餐')
   if (g.ended) finish()
 }
@@ -299,10 +325,19 @@ function title(game) {
 
 function hint() {
   const {level,index,elapsed,order,pieces}=g
+  if (held?.piece) return '食材不能跨锅，红汤滴进白汤会串味'
+  if (held && g.side) return '拖进指定汤底，左边红汤，右边白汤'
   if (held) return '拖到锅里松手下菜，移到桌面松手取消'
+  if (g.stain===1) return '两边都是红汤！换汤会倒掉右锅食材'
   if (g.flare) return '火力全开！升温加速'
   if (pieces.some(p=>p.frozen)) return '用汤勺点击冰块解冻'
   if (g.fish?.mud>.55 && !g.fish.stunned) return '漏勺拍鱼，让汤变清'
+  if (g.side && !pieces.length && g.tickets.length) {
+    const id=g.tickets[0].items[0]
+    const side=sideForDrop(g,id)
+    const red=side==='red'
+    return foods[id][0]+'下'+(red?'红汤':'白汤')+'，约 '+cookSeconds(g,id,side)+' 秒，按 '+(red?'Q 换红具':'E 换白具')
+  }
   const tipFor=id=>'点盘子下'+foods[id][0]+'，约煮 '+cookSeconds(g,id)+' 秒'
   if (!pieces.length && g.tickets.length) return tipFor(g.tickets[0].items[0])
   if (tool===1) return kits[kit].extra?'一次托住最多三份，七秒内换工具捞取':'点食材托住五秒，再切工具捞取'
@@ -318,7 +353,7 @@ function hint() {
   }
   if (index===1 && order.ball) return '按 3 换汤勺，鱼丸沉底也能捞'
   if (level.kind==='grid') return '中间火旺，四角慢炖，可以拖到不同的格子'
-  if (level.kind==='dual') return '拖到红汤煮得快，清汤煮得慢'
+  if (level.kind==='dual') return '红汤快，白汤慢。红具碰白汤三次会染红'
   if (level.trick==='sink') return '食材沉底了？右键或漏勺托起'
   if (level.trick==='heat' && elapsed%10>5) return '当心！马上升温'
   if (level.trick==='whirl') return '汤底起旋，里外反向转'
@@ -332,6 +367,10 @@ function hud(hover,needs) {
   shade(-pad,h,w,-53,.76)
   if (scene==='ready') {
     title(g)
+    if(g.side) {
+      box(135,h-62,242,17,'#180d19de')
+      text('按单分锅，Q 红具 / E 白具。红具入白汤会串味',256,h-54,cream)
+    }
     smallButton(right-127,8,'shop','火锅小铺',openShop)
     smallButton(right-101,8,'map','道馆地图',()=>openPanel('map'))
     smallButton(right-75,8,'book','火锅图鉴',()=>visit(g.index,'book'))
@@ -351,9 +390,10 @@ function hud(hover,needs) {
     const active=[]
     if(g.boost.float>g.elapsed) active.push('上浮 '+Math.ceil(g.boost.float-g.elapsed)+'秒')
     if(g.boost.extra>g.elapsed) active.push('出餐+20 '+Math.ceil(g.boost.extra-g.elapsed)+'秒')
-    if(active.length) text(active.join('  '),right-10,50,green,'right')
+    if(active.length) text(active.join('  '),right-10,g.side?60:50,green,'right')
     smallButton(right-23,8,'pause','暂停',()=>openPanel('pause'))
     const y=h-33
+    if(g.side) brothTools(g,y-24,area,selectSide,changeSoup)
     drawSupplies(g,wallet,y,area,supply,t)
     box(173,y,166,23,'#130e14bb',3)
     for (let i=0;i<3;i++) {
@@ -405,8 +445,8 @@ function pausePanel() {
     '左上角是待出餐订单，右边预告下一单。',
     '绿条最佳，黄条可吃。按单捞菜，超时会扣分。',
     '1 筷子夹菜。2 漏勺托起沉底食材和大蟹。',
-    '3 汤勺捞丸子、豆腐、水饺和蛋，也能化冰。',
-    '按 D 喝饮料加时。点空杯用 10 金币续杯。',
+    g.side?'3 汤勺捞豆腐、丸子。Q 红具，E 白具。':'3 汤勺捞丸子、豆腐、水饺和蛋，也能化冰。',
+    g.side?'换汤扣 5 秒。全红后换汤才清空右锅。':'按 D 喝饮料加时。点空杯用 10 金币续杯。',
     '送齐所有订单并达到目标分数，拿三星赚金币。',
   ]
   tips.forEach((str,i)=>text(str,124,y+47+i*18, i>=3 && i<=5 ? gold : cream,'left'))
@@ -547,9 +587,9 @@ function draw(now) {
   if (hover>=0 && (hover!==7 || playing)) hovering=true
   const inPot = Math.hypot((px-256)/133,(py-131-dy)/80)<1
   const target = playing && !overlay && !held && inPot ? pick(g,px,py-dy,tool) : null
-  const focus = target?.entry?.at>t ? null : target
+  const focus = target?.entry?.at>t || (g?.side && target && effects.some(e=>e.slot===target.n && t-e.born<.75)) ? null : target
   if (overlay==='studio') {
-    drawWorkshop(study,t,w,h,area,button,applyWorkshop,back)
+    drawWorkshop(study,t,w,h,area,button,applyWorkshop,back,reviewing)
     text(version,302,15,'#d0b7a5')
   } else if (scene==='title') titleScreen()
   else if (overlay==='map') mapScreen()
@@ -558,15 +598,20 @@ function draw(now) {
     present(pad)
     gallery()
   } else {
-    const needs=g.level.items.map(id=>max(0,(g.order[id]||0)-g.pieces.filter(p=>p.id===id).length))
+    const needs=g.level.items.map(id=>needed(g,id))
     const sipPhase=t-sipStart
     const table={hover,held:held?.index ?? -1,needed:needs,active:playing,full:!g.emptyCup,
       sip: sipPhase>0 && sipPhase<1 ? sipPhase : 0}
+    if(g.side) {
+      const difference=g.stain-(g.stainView||0)
+      g.stainView=(g.stainView||0)+min(dt,max(-dt,difference))
+    }
     kitchen(g,t,w,h,dy,playing,focus,table,boil)
     effects = effects.filter(e=>t-e.born<1.2)
     feedback(effects,t,dy)
     if (!overlay && scene!=='end') {
-      if (held) carriedFood(g.level.items[held.index],px,py,t,kit)
+      if (held?.piece) utensil(g,px,py-dy,dy,held.tool,null,.5,t)
+      else if (held) carriedFood(g.level.items[held.index],px,py,t,kit,sideAt(g,px,py-dy))
       else if (inPot) {
         const jab=max(0,1-(t-poke)*3.8)
         utensil(g,px,py-dy,dy,jab?actionTool:tool,jab?null:focus,jab,t)
@@ -633,15 +678,31 @@ canvas.addEventListener('pointerdown',e=>{
     else if (index>=0) {
       held={index,pointerId:e.pointerId,x:px,y:py}
       canvas.setPointerCapture(e.pointerId)
+    } else if (g.side && scene==='play') {
+      const piece=pick(g,px,py-dy,tool)
+      if (!piece || piece.entry?.at>t) return
+      if (piece===g.fish) return serve(tool,piece)
+      held={piece,tool,pointerId:e.pointerId,x:px,y:py}
+      canvas.setPointerCapture(e.pointerId)
     } else serve(tool)
   } else if (e.button===2) serve(1)
 })
 canvas.addEventListener('pointerup',e=>{
   if (!held || held.pointerId!==e.pointerId || e.button!==0) return
   pointer(e)
-  const {index,x,y}=held
+  const {index,x,y,piece,tool:heldTool}=held
   held=null
   const aimed=Math.hypot((px-256)/124,(py-131-dy)/71)<=1
+  if (piece) {
+    const moved=Math.hypot(x-px,y-py)>6
+    if(moved && !aimed) return
+    const blocked=moved && transfer(g,piece,px,py-dy)
+    if(blocked) {
+      sound('miss')
+      return say(blocked.text)
+    }
+    return serve(heldTool,piece)
+  }
   if (aimed || Math.hypot(x-px,y-py)<6 || tableHit(px,py)===index) drop(index,px,py,aimed)
 })
 canvas.addEventListener('lostpointercapture',e=>{
@@ -674,6 +735,7 @@ window.addEventListener('keydown',e=>{
   }
   if (e.key==='Escape') back()
   else if (e.key.toLowerCase()==='m') toggleMute()
+  else if (e.code==='KeyQ' || e.code==='KeyE') selectSide(e.code==='KeyQ'?'red':'white')
   else if (e.code==='KeyD') supply('drink')
   else if (e.code==='KeyF') supply('chill')
   else if (e.code==='KeyG') supply('lift')
@@ -693,7 +755,7 @@ document.addEventListener('visibilitychange',()=>{
 window.addEventListener('resize',resize)
 resize()
 if (reviewing) {
-  load(0)
+  load(2)
   openWorkshop()
 }
 document.fonts.load('10px Pixel').then(()=>requestAnimationFrame(draw))

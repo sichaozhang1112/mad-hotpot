@@ -5,6 +5,7 @@ import { drawFood } from './food.js'
 import { drawTavern, drawSip } from './tavern.js'
 import { drawPot, drawChimney, drawLip, drawSteam, brothColor } from './pots/pot.js'
 import { quality, instruction, heat, fishPosition } from '../game/game.js'
+import { sideAt, wants } from '../game/dual.js'
 import { foods } from '../game/menu.js'
 
 const { sin, cos, round, min, max } = Math
@@ -14,7 +15,7 @@ function gauge(g, p) {
   const x = round(p.x), y = round(p.y + 12)
   const q = quality(g,p)
   const c = p.frozen ? '#b6fdff' : colors[q]
-  const target = !!g.order[p.id]
+  const target = g.side ? wants(g,p.id,sideAt(g,p.x,p.y)) : !!g.order[p.id]
   const w = target ? 22 : 14
   box(x-w/2-1,y,w+2,4,ink,1)
   r(x-w/2,y+1,w,2,'#8a4240')
@@ -30,7 +31,7 @@ function gauge(g, p) {
 }
 
 function waterline(g,p,t,y) {
-  const c = brothColor(g.level.kind,p.x,p.y,g.index)
+  const c = brothColor(g.level.kind,p.x,p.y,g.index,g.stain)
   const h = 8 - round(p.depth*7)
   ctx.globalAlpha = .76
   oval(p.x,y+h,11,2,c)
@@ -99,7 +100,7 @@ export function kitchen(g,t,w,h,dy,playing,focus,table={},boil=0) {
   ctx.save()
   ctx.translate(0,dy)
   const { kind } = g.level
-  drawPot(ctx,kind,t,g.index,boil)
+  drawPot(ctx,kind,t,g.index,boil,g.stainView ?? g.stain)
   if (g.flare) {
     oval(256,131,122,69,'#ff602244')
     for(let i=0;i<17;i++) {
@@ -137,19 +138,19 @@ export function kitchen(g,t,w,h,dy,playing,focus,table={},boil=0) {
       const ty = y+(p.y+dy-y)*f - Math.min(49,duration*140)*sin(Math.PI*a)
       drawFood(ctx,p.id,tx,ty,p.angle*f-.5*(1-f),1+.24*sin(Math.PI*a))
     } else if (age < .42) {
-      splash(p.x,p.y+dy,age/.42,brothColor(kind,p.x,p.y,g.index))
+      splash(p.x,p.y+dy,age/.42,brothColor(kind,p.x,p.y,g.index,g.stain))
     } else delete p.entry
   }
   if (table.sip) drawSip(ctx,t,h,g.region,g.index%3,table.sip)
 }
 
-export function carriedFood(id,x,y,t,kit=0) {
+export function carriedFood(id,x,y,t,kit=0,side) {
   const bob = 1.2*sin(t*5)
   oval(x,y+7,14,5,'#210f1c77')
   drawFood(ctx,id,x,y-7+bob,.18*sin(t*4),1.2)
   ctx.save()
   ctx.translate(round(x),round(y-10+bob))
-  toolIcon(0,0,0,1,kit,t)
+  toolIcon(0,0,0,1,kit,t,side)
   ctx.restore()
 }
 
@@ -172,7 +173,7 @@ function splash(x,y,f,broth) {
 export function utensil(g,x,y,dy,tool,p,jab,t) {
   ctx.save()
   ctx.translate(round(x),round(y+dy+5*sin(Math.PI*jab*2)*-1))
-  toolIcon(tool,0,0,sin(jab*Math.PI),g.kit,t)
+  toolIcon(tool,0,0,sin(jab*Math.PI),g.kit,t,g.side)
   ctx.restore()
   if (!p) return
   const msg = instruction(g,p,tool)

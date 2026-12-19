@@ -3,7 +3,8 @@ import { chromium } from 'playwright'
 import { pathToFileURL } from 'node:url'
 import { tableLayout } from '../src/render/table.js'
 import { menu } from '../src/game/menu.js'
-import { roundFor, tick, addFood } from '../src/game/game.js'
+import { roundFor, tick, addFood, useTool } from '../src/game/game.js'
+import { rinse } from '../src/game/dual.js'
 import { kits } from '../src/game/skills.js'
 import { boils } from '../src/render/pots/boil.js'
 
@@ -314,9 +315,84 @@ try {
   await fast.label('出餐+20 10秒')
   await fast.step(101)
   assert.ok(!(await fast.step()).some(s=>s.startsWith('出餐+20')))
+
+  const split=await openGame({stars:[3,3],muted:true})
+  await split.title()
+  await split.click(127,247)
+  await split.label('红白鸳鸯')
+  const pot=roundFor(2)
+  const advancePot=async n=>{
+    for(let i=0;i<n;i++) tick(pot,.1)
+    await split.step(n)
+  }
+  const mouse=split.page.mouse
+  await mouse.click(plates[0].x*2,plates[0].y*2)
+  const tripe=addFood(pot,'tripe')
+  await advancePot(5)
+  await split.label('红汤')
+  await split.label('白汤清澈')
+  await split.label('白')
+  const dragRight=async p=>{
+    await mouse.move(p.x*2,p.y*2)
+    await mouse.down()
+    await mouse.move(630,262)
+    await mouse.up()
+    await advancePot(4)
+  }
+  // A raw plate can enter white soup directly. A red ingredient dragged
+  // there stays on its own side but drips chili oil over the divider.
+  const tofu=addFood(pot,'tofu',315,131)
+  await dragRight(plates[1])
+  await split.label('白汤清澈')
+  await dragRight(tripe)
+  await split.label('串味 1/3')
+  await split.page.keyboard.press('KeyE')
+  await mouse.click(2*tofu.x,2*tofu.y,{button:'right'})
+  await advancePot(4)
+  await split.label('串味 1/3')
+  await mouse.click(166*2,242*2)
+  await advancePot(1)
+  for(const mark of ['串味 2/3','全红']) {
+    await mouse.click(2*tofu.x,2*tofu.y,{button:'right'})
+    await advancePot(5)
+    await split.label(mark)
+  }
+  await split.click(343,242)
+  pot.stain=1
+  rinse(pot)
+  await split.label('白汤清澈')
+  await split.label('换回白汤，右锅食材需重下 -5秒')
+  await split.label('00:58')
+  await split.page.keyboard.press('KeyQ')
+  pot.side='red'
+  await split.step(16)
+  for(let i=0;i<17;i++) tick(pot,.1)
+  await mouse.click(tripe.x*2,tripe.y*2,{button:'right'})
+  useTool(pot,tripe,1)
+  await advancePot(2)
+  await split.click(tripe.x,tripe.y)
+  useTool(pot,tripe,0)
+  tick(pot,.1)
+  await split.label('出餐 1/3')
+  await split.label('白汤清澈')
+  // The replacement stock must accept a fresh white serving. The other
+  // portion of the mixed queue must keep its own ingredient and side.
+  await advancePot(80)
+  await mouse.click(220*2,242*2)
+  pot.side='white'
+  await advancePot(1)
+  await mouse.click(plates[1].x*2,plates[1].y*2)
+  const fresh=addFood(pot,'tofu')
+  await advancePot(140)
+  await split.page.keyboard.press('Digit3')
+  await split.click(fresh.x,fresh.y)
+  await split.label('藕片')
+  await split.label('白汤')
+  await split.label('白汤清澈')
   assert.deepEqual(errors,[])
   console.log('Passed title menu, legacy continue, cancel and confirm reset, 36 recipes, map, pause, plate taps and drag, overlapping orders, drinks, rewards, shop, saved stock, hourglass, timeout, retry, resize.')
   console.log('Passed 10 boiling modes, 10 utensil sets, preview isolation, saved preferences, 3 drills, and an off-menu combination from real plate clicks.')
+  console.log('Passed broth-specific tickets, cross-pot drag, red and white skimmers, full contamination, rinse penalty and red-side recovery.')
 } finally {
   await browser.close()
 }

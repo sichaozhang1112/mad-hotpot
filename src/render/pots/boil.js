@@ -40,6 +40,32 @@ export function poolAt(kind,x,y) {
   return 1
 }
 
+// Thresholds live in the moving oil texture. Small droplets spread first,
+// then the wider streaks join together, starting near the S divider.
+function chiliOil() {
+  const oil=new Float32Array(W*H)
+  for(let y=0;y<H;y++) {
+    const edge=dividerX(y+60)-132
+    for(let x=edge;x<W;x++) {
+      const d=(x-edge)/(W-edge)
+      const fold=sin(x*.132+y*.18+sin(y*.217)*1.6)
+      oil[y*W+x]=min(.84,.31+.49*d+.14*fold+.12*cos(y*.29-x*.07))
+    }
+  }
+  for(let i=0;i<90;i++) {
+    const y=round(8+hash(i*53+1)*126)
+    const x=dividerX(y+60)-126+round(hash(i*71+3)*77)
+    const start=hash(i*37+4)*.48
+    const radius=4+round(hash(i*97+7)*11)
+    for(let v=-5;v<=5;v++)for(let u=-radius;u<=radius;u++) {
+      const p=(y+v)*W+x+u
+      const distance=((u+.6*v)/radius)**2+(v/4)**2
+      oil[p]=min(oil[p],start+distance*.42)
+    }
+  }
+  return oil
+}
+
 const zones = new Map()
 function geometry(kind) {
   const key=['dual','grid','beijing'].includes(kind) ? kind : 'round'
@@ -61,7 +87,7 @@ function geometry(kind) {
     const x=(i-1)*4-RX, y=((j-1)*3-RY)/aspect
     radius[j*stride+i]=sqrt(x*x+y*y)
   }
-  const geo={pool,fade,radius,key}
+  const geo={pool,fade,radius,key,oil:key==='dual'?chiliOil():null}
   zones.set(key,geo)
   return geo
 }
@@ -88,6 +114,11 @@ function mix(a,b,k) {
   return packed[0]
 }
 
+export function stainColor(mild,hot,stain) {
+  mix(rgb(mild),rgb(hot),clamp(stain))
+  return '#'+((rgba[0]<<16)|(rgba[1]<<8)|rgba[2]).toString(16).padStart(6,'0')
+}
+
 function colors(palette) {
   const [deep,dark,base,warm,oil,sun]=palette.map(rgb)
   return {
@@ -105,6 +136,7 @@ export function prepareStock(source,kind,left,right) {
   const palette=[left.map(rgb),right.map(rgb)]
   const pigments=new Uint16Array(W*H)
   const shades=[]
+  const redShades=[]
   const seen=new Map()
   for(let i=0;i<pixels.length;i++) {
     if (!geo.pool[i]) continue
@@ -120,12 +152,16 @@ export function prepareStock(source,kind,left,right) {
       for(let j=-7;j<=8;j++) {
         const target=j<0?p[0]:j>6?p[5]:p[4]
         shades.push(mix(value,target,abs(j)*.082))
+        if(geo.oil) {
+          const hot=palette[0]
+          redShades.push(mix(hot[p.indexOf(value)]??hot[2],hot[j<0?0:j>6?5:4],abs(j)*.082))
+        }
       }
     }
     pigments[i]=seen.get(value)+7
   }
   const hot=colors(left), mild=colors(right)
-  return {...geo,pigments,shades:new Uint32Array(shades),hot,mild}
+  return {...geo,pigments,shades:new Uint32Array(shades),redShades:new Uint32Array(redShades),hot,mild}
 }
 
 // A coarse height field carries both the oil and its highlights. Specular
@@ -200,8 +236,8 @@ function shadeField() {
   }
 }
 
-function refract(stock,out) {
-  const {pool,fade,shades,pigments}=stock
+function refract(stock,out,stain) {
+  const {pool,fade,shades,pigments,oil,redShades}=stock
   for(let y=0;y<H;y++) {
     const v=(y%3)/3
     let k=(1+floor(y/3))*stride+1
@@ -218,7 +254,11 @@ function refract(stock,out) {
         const f=fade[p]
         const px=round(x+j+sx*f),py=round(y+sy*f), source=py*W+px
         const sample=px>=0 && px<W && pool[source]===zone?source:p
-        out[p]=shades[pigments[sample]+round(sl*f)]
+        const shade=pigments[sample]+round(sl*f)
+        if(stain && zone===2) {
+          const slick=clamp((stain-oil[sample])*7)
+          out[p]=mix(shades[shade],redShades[shade],slick+(1-slick)*stain*.48)
+        } else out[p]=shades[shade]
       }
     }
   }
@@ -502,11 +542,19 @@ export function drift(stock,mode,t,x,y) {
   return [round(tx),round(ty)]
 }
 
-export function renderLiquid(stock,mode,t,out) {
+export function renderLiquid(stock,mode,t,out,stain=0) {
+  stain=stock.oil ? clamp(stain) : 0
   flow(stock,mode,t)
   const count=erupt(stock,mode,t)
   shadeField()
-  refract(stock,out)
+  refract(stock,out,stain)
+  if(stain) {
+    // Give the caps and foam the same tint as the stock without mutating
+    // the cached pristine colors for other rounds or the workshop.
+    const mild={}
+    for(const key in stock.mild)mild[key]=mix(stock.mild[key],stock.hot[key],stain)
+    stock={...stock,mild}
+  }
   froth(stock,out,mode,t)
   bubbles(stock,out,count,mode)
 }

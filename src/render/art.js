@@ -30,6 +30,6 @@ export function spark(x,y,color=cream,size=2) {
   r(x,y-size,1,size*2+1,color)
 }
 
-export function toolIcon(tool,x,y,close=0,set=0,t=0) {
-  drawUtensil(ctx,tool,x,y,close,set,t)
+export function toolIcon(tool,x,y,close=0,set=0,t=0,side) {
+  drawUtensil(ctx,tool,x,y,close,set,t,side)
 }
