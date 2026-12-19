@@ -75,7 +75,7 @@ export function drawShop(wallet,off,area,onBuy,onClose,notice='',openKits) {
   if(openKits) {
     const hover=area(218,y+12,76,23,openKits)
     box(218,y+12,76,23,hover?cream:gold)
-    text('器具套装',256,y+24,ink)
+    text('装备',256,y+24,ink)
   }
   const balance=String(wallet.coins)
   drawCoin(395-balance.length*5-10,y+24)

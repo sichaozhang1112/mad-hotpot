@@ -40,12 +40,12 @@ export function workshop(boil,kit,index,level,auto) {
     auto,runTime:0,gallery:false,burner:{fire,intensity:fire/4} }
 }
 
-export function chooseFire(w,level) {
+function chooseFire(w,level) {
   w.auto=false
   setFire(w.burner,Math.min(4,Math.max(0,level)))
 }
 
-export function cycle(w,delta) {
+function cycle(w,delta) {
   if (!w.page && !w.gallery) chooseFire(w,w.burner.fire+delta)
   else if (w.page<2) {
     const key=w.page?'kit':'boil'
@@ -54,6 +54,16 @@ export function cycle(w,delta) {
     w.recipe=(w.recipe+delta+samples.length)%samples.length
     w.trial=prep(samples[w.recipe])
   }
+}
+
+export function keypress(w,key) {
+  const burner=!w.page && !w.gallery
+  if (burner && ['ArrowDown','ArrowUp'].includes(key)) cycle(w,key==='ArrowUp'?1:-1)
+  else if (key==='ArrowLeft' || key==='ArrowRight') cycle(w,key==='ArrowLeft'?-1:1)
+  else if (burner && /^[1-5]$/.test(key)) chooseFire(w,Number(key)-1)
+  else if (!burner && w.page<2 && /^[0-9]$/.test(key)) w[w.page?'kit':'boil']=(Number(key)+9)%10
+  else return false
+  return true
 }
 
 function demoPot(w,t,h,pad,off,dt) {

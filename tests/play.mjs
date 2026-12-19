@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import pkg from '../package.json' with {type:'json'}
 import { chromium } from 'playwright'
 import { pathToFileURL } from 'node:url'
 import { tableLayout } from '../src/render/table.js'
@@ -12,7 +13,7 @@ const browser = await chromium.launch({channel:'chrome'})
 const errors = []
 const url = process.argv[2] || pathToFileURL('docs/index.html').href
 
-async function openGame(oldSave) {
+async function openGame(oldSave,entry=url) {
   const page = await browser.newPage({viewport:{width:1024,height:576}})
   page.on('pageerror', err=>errors.push(err.message))
   page.on('response', response=>{ if (!response.ok()) errors.push(response.url()+' '+response.status()) })
@@ -39,7 +40,7 @@ async function openGame(oldSave) {
     }
     window.ready = () => !!next
   },oldSave)
-  await page.goto(url)
+  await page.goto(entry)
   const ready = async()=>page.waitForFunction(()=>window.ready(),null,{polling:50,timeout:10000})
   const step = n=>page.evaluate(n=>window.step(n),n)
   const click = async(x,y)=>{
@@ -59,12 +60,20 @@ async function openGame(oldSave) {
     await label('继续游戏')
     assert.ok(!labels.includes('开 涮'), 'select a game before entering the kitchen')
   }
-  return { page, step, click, label, save, title }
+  return { page, step, click, label, save, title, ready }
 }
 
 try {
   const {page,step,click,label,save,title} = await openGame()
   await title()
+  const version='V'+pkg.version
+  assert.match(version,/^V\d+\.\d+\.\d+$/)
+  await label(version)
+  assert.equal(await page.title(),'疯狂火锅 · Mad Hotpot · '+version)
+  const script=await page.locator('script:not([type])').first().textContent()
+  const source=script.replace(/\\u([0-9a-f]{4})/gi,(_,hex)=>String.fromCharCode(parseInt(hex,16)))
+  const leak=source.match(/data-review|workshop|试锅间|试玩币|动效图鉴|火候试锅|章鱼火候|连捞练习|应用并试玩|自动演示|本次试玩不写入存档/i)
+  assert.equal(leak?.[0],undefined,'The player build must not include the review UI or demo wallet')
   await click(127,247)
   const idle = await step(30)
   assert.ok(!idle.includes('开 涮') && !idle.includes('#1'))
@@ -246,76 +255,43 @@ try {
   await returning.step()
   await returning.label('麻辣火锅')
 
-  // Previewing another pot must not bypass the campaign or change preferences on cancel.
-  await returning.click(176,264)
-  await returning.click(50,268)
-  await returning.click(146,268)
-  await returning.click(371,15)
-  await returning.label('麻辣火锅')
-  assert.equal((await returning.save()).boil,0)
-  await returning.click(176,264)
-  await returning.label('火候试锅')
-  await returning.click(136,268)
+  // Equipment is the only place to inspect and equip sets. Browse all of them
+  // without granting anything or changing the selected fire.
+  await returning.label('装备')
+  await returning.click(286,27)
   await returning.step(14)
-  assert.ok((await returning.step()).some(s=>s.includes('肥牛卷约 10.8 秒')))
-  await returning.click(376,268)
-  await returning.step(25)
-  assert.ok((await returning.step()).some(s=>s.includes('肥牛卷约 4.7 秒')))
-  await returning.click(376,47)
-  for (const [tab,entries] of [boils,kits].entries()) {
-    await returning.click(39+64*tab,15)
-    for (const [i,item] of entries.entries()) {
-      const labels=await returning.click(115+31*i,268)
-      assert.ok(labels.some(s=>s.includes(item.name)))
-      assert.ok(labels.some(s=>s.includes(item.detail)))
-    }
+  await returning.label('狂沸')
+  await returning.click(305,264)
+  await returning.label('装备 · 器具套装')
+  await returning.label('已装备')
+  for (const [i,item] of kits.entries()) {
+    await returning.click(115+31*i,268)
+    await returning.label(item.name)
+    await returning.label(item.detail)
   }
-  await returning.click(167,15)
-  await returning.label('章鱼仔')
-  await returning.click(256,268)
-  await returning.label('换锅 · 海鲜边炉')
-  await returning.click(231,15)
-  for(const name of ['炉火纯青','海味三鲜','时蔬拼盘']) {
-    await returning.click(182,147)
-    await returning.click(258,104)
-    await returning.step(38)
-    const labels=await returning.click(326,151)
-    assert.ok(labels.some(s=>s.startsWith(name+'  +60 分')),name+' at exactly four seconds')
-    await returning.click(165,268)
-  }
-  await returning.click(182,147)
-  await returning.step(40)
-  await returning.label('超时啦，点重试再来一次')
-  await returning.click(450,15)
   await returning.label('解锁后可装备')
   await returning.label('108 星免费解锁   或')
   await returning.page.keyboard.press('Enter')
   await returning.step()
   await returning.label('解锁后可装备')
   assert.equal((await returning.save()).kit,0)
-  await returning.click(115,268)
-  await returning.click(450,15)
-  await returning.step(14)
-  await returning.label('1.50×')
+  await returning.click(34,16)
   await returning.label('麻辣火锅')
-  assert.equal((await returning.save()).boil,9)
-  await returning.click(256,264)
+  await returning.label('狂沸')
+  await returning.click(215,264)
   await returning.label('点盘子下肥牛卷，约煮 4.7 秒')
   await returning.click(226,47)
   await returning.step(25)
-  await returning.label('0.65×')
+  await returning.label('微沸')
   await returning.label('点盘子下肥牛卷，约煮 10.8 秒')
   await returning.page.keyboard.press('ArrowUp')
   await returning.step(8)
-  await returning.label('0.80×')
+  await returning.label('小沸')
   await returning.page.reload()
   await returning.title()
   await returning.click(127,247)
   await returning.label('朱漆金线')
-  await returning.label('1.00×')
-  await returning.click(176,264)
-  await returning.click(376,47)
-  await returning.label('10  浓汤慢鼓')
+  await returning.label('滚沸')
 
   // An old preview can point to a locked kit. Require actual ownership,
   // persist the purchase before equipping, and never charge a second time.
@@ -324,6 +300,11 @@ try {
   await buyer.click(127,247)
   await buyer.label('朱漆金线')
   await buyer.click(388,19)
+  await buyer.click(256,58)
+  await buyer.label('装备 · 器具套装')
+  await buyer.page.keyboard.press('Escape')
+  await buyer.step()
+  await buyer.label('火锅小铺')
   await buyer.click(256,58)
   await buyer.click(394,268)
   await buyer.label('花 210 金币购买')
@@ -345,11 +326,14 @@ try {
   const earned=await openGame({stars:[3,3,3],muted:true})
   await earned.title()
   await earned.click(127,247)
+  await earned.click(226,27)
+  await earned.step(13)
   await earned.click(336,264)
   await earned.click(146,268)
   await earned.label('已解锁')
   await earned.click(450,15)
   await earned.label('蜀山翠竹')
+  await earned.label('微沸')
   assert.equal((await earned.save()).wallet.coins,0)
 
   // Play the secret with real plates and an ordinary ticket queue. The shrimp
@@ -451,9 +435,53 @@ try {
   await split.label('藕片')
   await split.label('白汤')
   await split.label('白汤清澈')
+  // Only an explicitly supplied separate, local review bundle may run these tools.
+  if (process.argv[3]) {
+    const review=await openGame(oldSave,pathToFileURL(process.argv[3]).href)
+    await review.ready()
+    await review.step()
+    await review.click(50,268)
+    await review.click(50,268)
+    await review.label('火候试锅')
+    await review.click(136,268)
+    await review.step(14)
+    assert.ok((await review.step()).some(s=>s.includes('肥牛卷约 10.8 秒')))
+    await review.click(376,268)
+    await review.step(25)
+    assert.ok((await review.step()).some(s=>s.includes('肥牛卷约 4.7 秒')))
+    await review.click(376,47)
+    for (const [tab,entries] of [boils,kits].entries()) {
+      await review.click(39+64*tab,15)
+      for (const [i,item] of entries.entries()) {
+        const labels=await review.click(115+31*i,268)
+        assert.ok(labels.some(s=>s.includes(item.name)))
+        assert.ok(labels.some(s=>s.includes(item.detail)))
+      }
+    }
+    await review.click(167,15)
+    await review.label('章鱼仔')
+    await review.click(256,268)
+    await review.label('换锅 · 海鲜边炉')
+    await review.click(231,15)
+    for(const name of ['炉火纯青','海味三鲜','时蔬拼盘']) {
+      await review.click(182,147)
+      await review.click(258,104)
+      await review.step(38)
+      const labels=await review.click(326,151)
+      assert.ok(labels.some(s=>s.startsWith(name+'  +60 分')),name+' at exactly four seconds')
+      await review.click(165,268)
+    }
+    await review.click(182,147)
+    await review.step(40)
+    await review.label('超时啦，点重试再来一次')
+    await review.click(450,15)
+    await review.label('星河流光')
+    assert.deepEqual(await review.save(),oldSave)
+    console.log('Passed isolated review controls, 10 boil samples and 3 practice modes.')
+  }
   assert.deepEqual(errors,[])
   console.log('Passed title menu, legacy continue, cancel and confirm reset, 36 recipes, map, pause, plate taps and drag, overlapping orders, drinks, rewards, shop, saved stock, hourglass, timeout, retry, resize.')
-  console.log('Passed 10 boiling modes, 10 utensil sets, preview isolation, saved preferences, 3 drills, and an off-menu combination from real plate clicks.')
+  console.log('Passed production isolation, version labels, 10 equipment sets, saved preferences, and an off-menu combination from real plate clicks.')
   console.log('Passed broth-specific tickets, cross-pot drag, red and white skimmers, full contamination, rinse penalty and red-side recovery.')
   console.log('Passed burner preview, ramp, click and keyboard adjustment, kit locking, early purchase, persistence, star unlock and reset.')
 } finally {

@@ -1,9 +1,9 @@
 import metadata from '../package.json' with { type:'json' }
 import { kits } from './game/skills.js'
 import { sideAt, sideForDrop, rinse, transfer, wants, needed } from './game/dual.js'
-import { workshop, drawWorkshop, cycle, chooseFire } from './render/workshop.js'
+import { drawEquipment } from './render/equipment.js'
 import { fireControl, fires } from './render/fire.js'
-import { brothColor, boils } from './render/pots/pot.js'
+import { brothColor } from './render/pots/pot.js'
 import { canvas as pixels, ctx, r } from './render/art.js'
 import { canvas, ui, box, text, icon, star, cream, gold, green, ink, shade, present } from './render/interface.js'
 import { destination, trip, traveller } from './map/journey.js'
@@ -20,18 +20,17 @@ import { newWallet, reward, sip, buy, useItem, ownsKit, buyKit } from './game/sh
 import { setAudio, sound } from './audio.js'
 
 const { max, min, round, floor, sin } = Math
-const version = 'v'+metadata.version
-const reviewing = document.body.hasAttribute('data-review')
+const version = typeof __VERSION__==='undefined' ? 'V'+metadata.version : __VERSION__
 const saveKey = 'mad-hotpot-v1'
-let boil=0, kit=0, study
+let kit=0, selected=0, equipmentReturn=''
+let lab, study
 let hasSave = false
-let wallet = newWallet(reviewing ? {coins:240} : undefined)
+let wallet = newWallet(import.meta.review ? {coins:240} : undefined)
 let progress = menu.map(() => 0), muted = false, storageWarning = false
 try {
-  const saved = !reviewing && JSON.parse(localStorage.getItem(saveKey))
+  const saved = !import.meta.review && JSON.parse(localStorage.getItem(saveKey))
   if (saved) {
     muted = !!saved.muted
-    if (Number.isInteger(saved.boil) && boils[saved.boil]) boil=saved.boil
     wallet = newWallet(saved.wallet)
     progress = progress.map((_,i) => [1,2,3].includes(saved.stars?.[i]) ? saved.stars[i] : 0)
     if (ownsKit(wallet,progress,saved.kit)) kit=saved.kit
@@ -39,12 +38,12 @@ try {
   }
 } catch { storageWarning = true }
 function save() {
-  if (reviewing) return
-  try { localStorage.setItem(saveKey,JSON.stringify({ muted, boil, kit, stars:progress, wallet, started:hasSave })) }
+  if (import.meta.review) return
+  try { localStorage.setItem(saveKey,JSON.stringify({ muted, kit, stars:progress, wallet, started:hasSave })) }
   catch { storageWarning = true }
 }
 function unlocked() {
-  if (reviewing) return menu.length-1
+  if (import.meta.review) return menu.length-1
   const i = progress.findIndex(n => n !== 3)
   return i === -1 ? menu.length-1 : i
 }
@@ -102,7 +101,7 @@ function smallButton(x,y,id,label,fn) {
 }
 
 function music() {
-  setAudio((!reviewing || navigator.userActivation?.hasBeenActive) && !muted && !document.hidden && overlay !== 'pause',preview?.region ?? g?.region ?? 0)
+  setAudio((!import.meta.review || navigator.userActivation?.hasBeenActive) && !muted && !document.hidden && overlay !== 'pause',preview?.region ?? g?.region ?? 0)
 }
 function toggleMute() {
   muted = !muted
@@ -141,7 +140,7 @@ function titleScreen() {
     const bounds=reset ? [164+i*98,165+off,86,26] : [62,196+i*36+off,130,30]
     area(...bounds,()=>selectTitle(i))
   }
-  drawTitle(t,w,h,off,titleChoice,checkpoint,reset,boil)
+  drawTitle(t,w,h,off,titleChoice,checkpoint,reset)
   if (!reset) text(version,501+pad,h-11,'#e4c7ad','right')
 }
 
@@ -195,6 +194,7 @@ function visit(i,mode='visit') {
 }
 function back() {
   if (held) held=null
+  else if (overlay==='equipment') openPanel(equipmentReturn)
   else if (overlay==='shop') openPanel(shopReturn)
   else if (overlay==='visit') openPanel('map')
   else if (overlay==='book') visit(preview.index)
@@ -206,29 +206,39 @@ function say(message) {
   noticeUntil = t+2
 }
 
-function openWorkshop(page=0,auto=false) {
-  study=workshop(boil,kit,g.index,g.fire,auto)
-  study.page=page
-  openPanel('studio')
+function openEquipment() {
+  equipmentReturn=overlay
+  selected=kit
+  openPanel('equipment')
 }
 
-function purchaseKit() {
-  const result=buyKit(wallet,progress,study.kit)
+function purchaseKit(index) {
+  const result=buyKit(wallet,progress,index)
   if (result.ok) {
     save()
     sound('perfect')
   }
 }
 
-function applyWorkshop() {
-  if (!reviewing && !ownsKit(wallet,progress,study.kit)) {
-    study.page=1
-    return
-  }
-  kit=study.kit
-  boil=study.boil
+function equip() {
+  if (scene!=='ready' || !ownsKit(wallet,progress,selected)) return
+  kit=selected
+  const {index,fire,intensity}=g
+  g=roundFor(index,kit)
+  setFire(g,fire)
+  g.intensity=intensity
   save()
-  load(reviewing ? study.index : g.index)
+  openPanel()
+}
+
+function openWorkshop(auto=false) {
+  study=lab.workshop(0,kit,g.index,g.fire,auto)
+  openPanel('studio')
+}
+
+function applyWorkshop() {
+  kit=study.kit
+  load(study.index)
   setFire(g,study.burner.fire)
   g.intensity=study.burner.intensity
 }
@@ -405,14 +415,20 @@ function hud(hover,needs) {
     smallButton(right-49,8,muted?'muted':'audio',muted?'打开声音':'关闭声音',toggleMute)
     smallButton(right-23,8,'help','玩法',()=>openPanel('pause'))
     const y=h-36
-    button(145,y,62,'试锅间',openWorkshop)
-    button(305,y,74,kits[kit].name,()=>openWorkshop(1))
+    if (import.meta.review) button(145,y,62,'试锅间',openWorkshop)
+    const gearX=import.meta.review?304:263
+    const gearHover=area(gearX,y,84,24,openEquipment,'装备')
+    box(gearX,y,84,24,gearHover?'#503226':'#1a1018de')
+    text('装备',gearX+17,y+12,gold)
+    box(gearX+32,y+6,1,12,'#99744e',0)
+    text(kits[kit].name,gearX+58,y+12,cream)
     text('点火焰调火',256,10,gold)
     fireControl(g,t,18,area,adjustFire)
-    const startHover=area(215,y,82,24,begin,'开涮')
-    box(215,y,82,24,startHover?'#fffdf4':'#f7e9cd',1.2)
-    text('开 涮',248,y+12,ink)
-    icon('next',278+(startHover?2:0),y+12,ink)
+    const x=gearX-90
+    const startHover=area(x,y,84,24,begin,'开涮')
+    box(x,y,84,24,startHover?'#fffdf4':'#f7e9cd',1.2)
+    text('开 涮',x+34,y+12,ink)
+    icon('next',x+65+(startHover?2:0),y+12,ink)
   } else {
     drawOrders(g,orderX,right,t)
     text(clock(g.left),256,15,g.left<=10?'#ffac84':cream,'center',15)
@@ -499,7 +515,7 @@ function results() {
   if (unlockedKit>=0) text('新器具  '+kits[unlockedKit].name+'  已解锁',256,y+76,green)
   text('得分 '+g.score+' / '+g.target+'    完美 '+g.perfects+' 次    最高连击 '+g.bestCombo,256,y+91)
   const rest = g.total-g.completed
-  text(mastered?'十二道馆全部点亮，收齐 108 颗星！':won && reviewing?'本次试玩不写入存档':won?'解锁下一锅  '+menu[g.index+1].name:
+  text(mastered?'十二道馆全部点亮，收齐 108 颗星！':won && import.meta.review?'本次试玩不写入存档':won?'解锁下一锅  '+menu[g.index+1].name:
     rest?'还差 '+rest+' 单，试试多份同煮':'已全部出餐，火候再准一些就能三星',256,y+111,won?green:gold)
   if (paid) {
     drawCoin(193,y+131)
@@ -621,13 +637,15 @@ function draw(now) {
   const inPot = Math.hypot((px-256)/133,(py-131-dy)/80)<1
   const target = playing && !overlay && !held && inPot ? pick(g,px,py-dy,tool) : null
   const focus = target?.entry?.at>t || (g?.side && target && effects.some(e=>e.slot===target.n && t-e.born<.75)) ? null : target
-  if (overlay==='studio') {
-    drawWorkshop(study,t,dt,w,h,area,button,applyWorkshop,back,{reviewing,wallet,progress,purchase:purchaseKit})
+  if (overlay==='equipment') {
+    drawEquipment(t,w,h,area,button,{wallet,progress,kit,selected,select:i=>{selected=i},purchase:()=>purchaseKit(selected),equip,back})
+  } else if (import.meta.review && overlay==='studio') {
+    lab.drawWorkshop(study,t,dt,w,h,area,button,applyWorkshop,back,{reviewing:true,wallet,progress,purchase:()=>purchaseKit(study.kit)})
     text(version,302,15,'#d0b7a5')
   } else if (scene==='title') titleScreen()
   else if (overlay==='map') mapScreen()
   else if (preview) {
-    kitchen(preview,t,w,h,dy,false,null,{},boil)
+    kitchen(preview,t,w,h,dy,false,null)
     present(pad)
     gallery()
   } else {
@@ -654,7 +672,7 @@ function draw(now) {
     present(pad)
     if (overlay==='shop') {
       dim()
-      drawShop(wallet,off,area,purchase,back,shopNotice,scene==='ready'?()=>openWorkshop(1):null)
+      drawShop(wallet,off,area,purchase,back,shopNotice,scene==='ready'?openEquipment:null)
     } else if (overlay==='pause') pausePanel()
     else if (scene==='end') {
       actions=[]
@@ -743,15 +761,23 @@ canvas.addEventListener('lostpointercapture',e=>{
 })
 window.addEventListener('keydown',e=>{
   if (e.repeat) return
-  if (overlay==='studio') {
+  if (overlay==='equipment') {
     if (e.key==='Escape') back()
-    else if (e.key==='Enter') applyWorkshop()
-    else if (!study.page && !study.gallery && ['ArrowDown','ArrowUp'].includes(e.key)) cycle(study,e.key==='ArrowUp'?1:-1)
-    else if (e.key==='ArrowLeft' || e.key==='ArrowRight') cycle(study,e.key==='ArrowLeft'?-1:1)
-    else if (!study.page && !study.gallery && /^[1-5]$/.test(e.key)) chooseFire(study,Number(e.key)-1)
-    else if ((study.page===1 || (!study.page && study.gallery)) && /^[0-9]$/.test(e.key)) study[study.page?'kit':'boil']=(Number(e.key)+9)%10
+    else if (e.key==='Enter') equip()
+    else if (e.key==='ArrowLeft') selected=(selected+kits.length-1)%kits.length
+    else if (e.key==='ArrowRight') selected=(selected+1)%kits.length
+    else if (/^[0-9]$/.test(e.key)) selected=(Number(e.key)+9)%10
     else if (e.key.toLowerCase()==='m') toggleMute()
     else return
+    e.preventDefault()
+    actions=[]
+    return
+  }
+  if (import.meta.review && overlay==='studio') {
+    if (e.key==='Escape') back()
+    else if (e.key==='Enter') applyWorkshop()
+    else if (e.key.toLowerCase()==='m') toggleMute()
+    else if (!lab.keypress(study,e.key)) return
     e.preventDefault()
     actions=[]
     return
@@ -792,8 +818,11 @@ document.addEventListener('visibilitychange',()=>{
 })
 window.addEventListener('resize',resize)
 resize()
-if (reviewing) {
-  load(2)
-  openWorkshop(0,true)
-}
-document.fonts.load('10px Pixel').then(()=>requestAnimationFrame(draw))
+document.fonts.load('10px Pixel').then(async()=>{
+  if (import.meta.review) {
+    lab=await import('./render/workshop.js')
+    load(2)
+    openWorkshop(true)
+  }
+  requestAnimationFrame(draw)
+})

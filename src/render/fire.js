@@ -41,5 +41,5 @@ export function fireControl(g,t,y,area,choose,wide=false) {
   box(left+3,base,track,1,'#955349',0)
   box(left+3,base,fill,1,'#ff8f38',0)
   box(left+2+fill,base-1,3,3,'#fff1a4',0)
-  if(!wide) text(g.chill>0?'停火':speed(g),left+width+16,y+10,g.flare?'#ff8954':gold)
+  if(!wide) text(g.chill>0?'停火':g.flare?'爆火':fires[Math.round(4*g.intensity)],left+width+16,y+10,g.flare?'#ff8954':gold)
 }
