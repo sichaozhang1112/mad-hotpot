@@ -2,7 +2,7 @@
 export const kits = [
   { name:'朱漆金线', detail:'连击每满 3 份，额外加 15 分', streak:15 },
   { name:'蜀山翠竹', detail:'三种工具的瞄准范围扩大 30%', reach:1.3 },
-  { name:'景德青花', detail:'完美火候前后各放宽 0.45 秒', tolerance:.45 },
+  { name:'景德青花', detail:'更早进入完美火候，绿条持续更久', tolerance:.45 },
   { name:'川椒烈焰', detail:'达到最佳火候前，升温加快 20%', fast:1.2 },
   { name:'南海拾贝', detail:'海鲜出餐加 25 分，拍鱼后清汤 8 秒', catch:25, clear:8 },
   { name:'冰川凝露', detail:'过了最佳时刻，煮老速度减半', slow:.5 },

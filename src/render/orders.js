@@ -1,6 +1,5 @@
 import { ui, box, text, cream, gold, green, ink } from './interface.js'
 import { drawFood, foodSize } from './food.js'
-import { cookSeconds } from '../game/game.js'
 import { sideForDrop, wants } from '../game/dual.js'
 import { foods } from '../game/menu.js'
 import { refillCost } from '../game/shop.js'
@@ -56,18 +55,20 @@ export function plateLabels(g,layout,hover,needs,active) {
     const id=g.level.items[i]
     const side=g.side && sideForDrop(g,id)
     const requiresRinse=g.stain===1 && needs[i] && !wants(g,id,'red')
-    const prefix=side ? (side==='red'?'红 ':'白 ') : ''
-    const name=foods[id][0], seconds=cookSeconds(g,id,side)
+    const broth=side ? (side==='red'?'红汤':'白汤') : ''
     if (hover===i) {
-      const w=name.length*10+45+(side?15:0)
+      const name=foods[id][0]
+      const label=requiresRinse?name+' 先换汤':broth?broth+' '+name:name
+      const w=label.length*10+10
       box(x-w/2,y-ry-12,w,15,'#1d1017eb')
-      text(requiresRinse?name+' 先换汤':prefix+name+' '+seconds+'秒',x,y-ry-5,cream)
-    } else if (active && needs[i]) {
-      const count=needs[i]>1?' ×'+needs[i]:''
-      const w=18+(String(seconds).length+count.length)*5+(side?15:0)
+      text(label,x,y-ry-5,cream)
+    } else if (active && needs[i] && (side || needs[i]>1)) {
+      const count=needs[i]>1?'×'+needs[i]:''
+      const label=requiresRinse?'先换汤':broth+count
+      const w=requiresRinse?40:10+broth.length*10+count.length*7
       const cx=x+(i<4?1:-1)*(rx-10)
       box(cx-w/2,y+ry-10,w,14,side==='red'?'#892310':side?'#244a52':'#22161bef')
-      text(requiresRinse?'先换汤':prefix+seconds+'秒'+count,cx,y+ry-3,gold)
+      text(label,cx,y+ry-3,gold)
     }
   })
   if (!active) return

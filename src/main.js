@@ -7,10 +7,10 @@ import { brothColor } from './render/pots/pot.js'
 import { canvas as pixels, ctx, r } from './render/art.js'
 import { canvas, ui, box, text, icon, star, cream, gold, green, ink, shade, present } from './render/interface.js'
 import { destination, trip, traveller } from './map/journey.js'
-import { kitchen, utensil, carriedFood, feedback } from './render/kitchen.js'
+import { kitchen, utensil, carriedFood, feedback, gaugeColors } from './render/kitchen.js'
 import { drawFood } from './render/food.js'
 import { tools, regions, foods, menu } from './game/menu.js'
-import { roundFor, rating, tick, pick, addFood, useTool, toolFor, cookSeconds, setFire, advanceFire } from './game/game.js'
+import { roundFor, rating, tick, pick, addFood, useTool, toolFor, setFire, advanceFire } from './game/game.js'
 import { drawTitle } from './render/title/index.js'
 import { drawWorld, nodes, provinceAt } from './map/world.js'
 import { tableLayout } from './render/tavern.js'
@@ -372,11 +372,10 @@ function hint() {
   if (g.fish?.mud>.55 && !g.fish.stunned) return '漏勺拍鱼，让汤变清'
   if (g.side && !pieces.length && g.tickets.length) {
     const id=g.tickets[0].items[0]
-    const side=sideForDrop(g,id)
-    const red=side==='red'
-    return foods[id][0]+'下'+(red?'红汤':'白汤')+'，约 '+cookSeconds(g,id,side)+' 秒，按 '+(red?'Q 换红具':'E 换白具')
+    const red=sideForDrop(g,id)==='red'
+    return foods[id][0]+'下'+(red?'红汤，按 Q 换红具':'白汤，按 E 换白具')
   }
-  const tipFor=id=>'点盘子下'+foods[id][0]+'，约煮 '+cookSeconds(g,id)+' 秒'
+  const tipFor=id=>'点盘子下'+foods[id][0]+'，等火候条变绿再捞'
   if (!pieces.length && g.tickets.length) return tipFor(g.tickets[0].items[0])
   if (tool===1) return kits[kit].extra?'一次托住最多三份，七秒内换工具捞取':'点食材托住五秒，再切工具捞取'
   if (tool===2) return '可捞丸子、豆腐、水饺和蛋'
@@ -385,9 +384,9 @@ function hint() {
   if (index===0) {
     const id=g.tickets[0].items[0]
     if (!pieces.some(p=>p.id===id)) return tipFor(id)
-    if (order.beef) return '等蓝条变绿，再点肥牛卷出餐'
-    if (order.bok) return '青菜变绿再捞，花菇可以先下锅'
-    return '捞出绿条花菇，变红就煮老了'
+    if (order.beef) return '看肥牛卷变色，火候条变绿时点它出餐'
+    if (order.bok) return '青菜的火候条变绿再捞，花菇可以先下锅'
+    return '趁绿条捞出花菇，红条表示煮老了'
   }
   if (index===1 && order.ball) return '按 3 换汤勺，鱼丸沉底也能捞'
   if (level.kind==='grid') return '中间火旺，四角慢炖，可以拖到不同的格子'
@@ -611,10 +610,14 @@ function gallery() {
     const x=118+46*j
     drawFood(ui,id,x,top+105)
     text(foods[id][0],x,top+128)
-    text(foods[id][1]+' 秒',x,top+141,gold,'center',8)
-    text(id==='crab'?'漏勺 + 筷':tools[toolFor(id)],x,top+154,'#d3c6b6','center',8)
+    text(id==='crab'?'漏勺 + 筷':tools[toolFor(id)],x,top+143,gold,'center',8)
   })
-  text('这里的秒数是游戏设定，请勿用于实际烹饪',256,top+178,'#b5aba0','center',7)
+  const grades=[['raw','夹生'],['good','可捞'],['perfect','完美'],['burnt','煮老']]
+  grades.forEach(([grade,label],j)=>{
+    const x=166+j*60
+    box(x-21,top+171,15,3,gaugeColors[grade],0)
+    text(label,x+9,top+173,cream)
+  })
   button(96,top+194,68,'上一锅',()=>visit(i-1,'book'))
   button(172,top+194,80,'看锅',()=>visit(i))
   button(260,top+194,80,'返回游戏',()=>openPanel(),true)

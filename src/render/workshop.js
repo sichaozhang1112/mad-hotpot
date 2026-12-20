@@ -8,8 +8,8 @@ import { kits, catchWindow, expired } from '../game/skills.js'
 import { fireControl, fires, speed } from './fire.js'
 import { ownsKit, kitOffer } from '../game/shop.js'
 import { drawCoin } from './shop.js'
-import { tools, menu, foods } from '../game/menu.js'
-import { addFood, position, roundFor, useTool, advanceFire, setFire, cookSeconds } from '../game/game.js'
+import { tools, menu } from '../game/menu.js'
+import { addFood, position, roundFor, useTool, advanceFire, setFire } from '../game/game.js'
 import { sound } from '../audio.js'
 
 const tabs=['火候试锅','器具套装','章鱼火候','连捞练习']
@@ -217,7 +217,6 @@ export function drawWorkshop(w,t,dt,width,h,area,button,apply,back,market) {
   }
   if(!w.page && !w.gallery) {
     const g=w.demo
-    const id=g.level.items[0]
     text(fires[Math.round(g.intensity*4)],18,46,cream,'left',20)
     button(69,35,78,w.auto?'暂停演示':'自动演示',()=>{
       if(w.auto) chooseFire(w,Math.round(g.intensity*4))
@@ -226,10 +225,8 @@ export function drawWorkshop(w,t,dt,width,h,area,button,apply,back,market) {
         w.runTime=w.burner.fire*1.25
       }
     })
-    const name=(g.side?'红汤':'')+foods[id][0]
-    const seconds=cookSeconds(g,id,g.side)
-    box(120,h-53,272,17,'#190f1be6')
-    text('火力 '+speed(g)+'    '+name+'约 '+seconds+' 秒    '+(w.auto?'自动演示中':'手动调火'),256,h-45,gold)
+    box(190,h-53,132,17,'#190f1be6')
+    text('火力 '+speed(g)+'    '+(w.auto?'自动演示中':'手动调火'),256,h-45,gold)
     fireControl(w.burner,t,h-31,area,level=>chooseFire(w,level),true)
   } else if(w.page<2) {
     const index=w.page?w.kit:w.boil

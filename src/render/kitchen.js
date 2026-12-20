@@ -4,17 +4,17 @@ import { ctx, r, box, oval, text, spark, toolIcon, cream, green, gold, ink } fro
 import { drawFood } from './food.js'
 import { drawTavern, drawSip } from './tavern.js'
 import { drawPot, drawChimney, drawLip, drawSteam, brothColor } from './pots/pot.js'
-import { foodStage, quality, instruction, heat, fishPosition } from '../game/game.js'
+import { foodStage, quality, instruction, fishPosition } from '../game/game.js'
 import { sideAt, wants } from '../game/dual.js'
 import { foods } from '../game/menu.js'
 
 const { sin, cos, round, min, max } = Math
-const colors = { raw:'#74cef7', good:gold, perfect:green, burnt:'#ff6256' }
+export const gaugeColors = { raw:'#74cef7', good:gold, perfect:green, burnt:'#ff6256' }
 
 function gauge(g, p) {
   const x = round(p.x), y = round(p.y + 12)
   const q = quality(g,p)
-  const c = p.frozen ? '#b6fdff' : colors[q]
+  const c = p.frozen ? '#b6fdff' : gaugeColors[q]
   const target = g.side ? wants(g,p.id,sideAt(g,p.x,p.y)) : !!g.order[p.id]
   const w = target ? 22 : 14
   box(x-w/2-1,y,w+2,4,ink,1)
@@ -177,18 +177,12 @@ export function utensil(g,x,y,dy,tool,p,jab,t) {
   ctx.restore()
   if (!p) return
   const msg = instruction(g,p,tool)
-  const q = p===g.fish ? 'raw' : quality(g,p)
-  let s = msg
-  if (p!==g.fish) {
-    const timing = q === 'burnt' ? '煮老了' : q === 'perfect' ? '完美！' : q === 'good' ? '可捞' :
-      '还差' + ((p.time-p.age)/heat(g,p)).toFixed(1) + '秒'
-    s = foods[p.id][0] + '  ' + (msg || timing)
-  }
+  const s = p===g.fish ? msg : foods[p.id][0] + (msg ? '  '+msg : '')
   ctx.font = '10px Pixel, monospace'
   const w = ctx.measureText(s).width + 14
   const ty = round(p.y+dy-27)
   box(p.x-w/2,ty-8,w,16,'#240c20ee')
-  text(s,p.x,ty,msg ? gold : colors[q])
+  text(s,p.x,ty,msg ? gold : gaugeColors[quality(g,p)])
 }
 
 export function feedback(events,t,dy) {
