@@ -74,6 +74,21 @@ try {
   const source=script.replace(/\\u([0-9a-f]{4})/gi,(_,hex)=>String.fromCharCode(parseInt(hex,16)))
   const leak=source.match(/data-review|workshop|试锅间|试玩币|动效图鉴|火候试锅|章鱼火候|食材火候对照|调色稿|上下对照|连捞练习|应用并试玩|自动演示|本次试玩不写入存档/i)
   assert.equal(leak?.[0],undefined,'The player build must not include the review UI or demo wallet')
+  // Once the letters have slid in, the tips and their trails need a dark
+  // gutter inside the stepped mask beside the pot handle.
+  const clipped=await page.evaluate(()=>{
+    const ctx=document.querySelector('canvas').getContext('2d')
+    window.step(8)
+    for (let i=0;i<27;i++) {
+      window.step()
+      const edge=ctx.getImageData(229,143,17,42).data
+      for (let p=0;p<edge.length;p+=4) {
+        if ((p<17*4 || p%(17*4)===0) && edge[p]>230) return true
+      }
+    }
+    return false
+  })
+  assert.equal(clipped,false,'The title animation must not end abruptly against the pot handle')
   await click(127,247)
   const idle = await step(30)
   assert.ok(!idle.includes('开 涮') && !idle.includes('#1'))

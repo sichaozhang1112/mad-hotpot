@@ -23,17 +23,18 @@ export function drawLogo(ctx,t,off) {
   burst(ctx,122,94,214*size,167*size,.04*sin(phase*3))
 
   // The tips sweep in opposite directions about a common crossing point.
+  const tip=118
   for (const d of [-1,1]) {
     const angle=.2+.44*open+.105*hit+.045*sin(phase*3)
     const px=i=>122+d*i*cos(angle)*(.84+.16*open)
     const py=i=>93+i*sin(angle)
     for (const [pad,color] of [[3,paper],[2,ink],[0,'#990c21']]) {
-      for (let i=-126;i<=124;i++) {
+      for (let i=-126;i<=tip;i++) {
         const w=round(4.7-i*.022)+pad
         r(px(i)-w,py(i)-w,w*2+1,w*2+1,color)
       }
     }
-    for (let i=-126;i<=124;i++) {
+    for (let i=-126;i<=tip;i++) {
       const w=round(4.7-i*.022)
       const collar=i<-120 || i>=-112 && i<-109 || i>=-104 && i<-98 || i>-80 && i<-76
       if (collar) {
@@ -46,11 +47,12 @@ export function drawLogo(ctx,t,off) {
     oval(px(-126),py(-126),5,5,'#fa3120')
     oval(px(-125),py(-127),3,3,'#ffcb45')
     for (let band=0;band<3;band++) {
-      const radius=120+band*6
+      // Keep the sweep inside the narrower clip beside the pot handle.
+      const ry=120+band*6, rx=ry*.84
       for (let n=0;n<65;n++) {
         const a=angle-.008*n-.03*band
         const width=round(4*(1-n/65))
-        r(122+d*radius*cos(a),93+radius*sin(a),width,width,[paper,yellow,'#f83311'][band])
+        r(122+d*rx*cos(a),93+ry*sin(a),width,width,[paper,yellow,'#f83311'][band])
       }
     }
   }
