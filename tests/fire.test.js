@@ -91,6 +91,18 @@ test('turning up the fire preserves the grid and red/white heat ratios and fast-
   close(heat(grid,addFood(grid,'lotus',190,92)),.65*.8)
 })
 
+test('a grid plate estimates the next quick drop, including a reopened corner', () => {
+  const g=roundFor(26)
+  for (const seconds of [16.3,13,16.3,13,7.6]) {
+    assert.equal(cookSeconds(g,'lotus'),seconds)
+    const p=addFood(g,'lotus')
+    assert.equal(seconds,Math.round(p.time/heat(g,p)*10)/10)
+  }
+  g.pieces.shift()
+  assert.equal(cookSeconds(g,'lotus'),16.3)
+  assert.equal(addFood(g,'lotus').n,0)
+})
+
 test('kit speed changes exactly at peak doneness even when a single hot frame crosses it', () => {
   for(const [kit,warm,over] of [[3,1.2,1],[5,1,.5]]) {
     const g=roundFor(0,kit)

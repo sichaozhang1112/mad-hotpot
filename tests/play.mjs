@@ -83,10 +83,11 @@ try {
   await label('01  /  成都')
   await label('麻辣火锅')
   await label('开 涮')
+  // All seven plates need a planning time before service, even on touch screens.
+  for(const labelText of ['7秒','10秒','15秒','11秒','13秒','17秒','12秒']) await label(labelText)
   await page.mouse.move(118,200)
-  const plateHover=await step()
-  await label('肥牛卷')
-  assert.ok(!plateHover.some(s=>s.includes('秒')),'plate hover shows the ingredient, not a cooking duration')
+  await step()
+  await label('肥牛卷 7秒')
   await click(413,18)
   await label('疯狂火锅')
   await click(118,76)
@@ -287,11 +288,14 @@ try {
   await returning.label('狂沸')
   const firstTicket=await returning.click(215,264)
   await returning.label('点盘子下肥牛卷，等火候条变绿再捞')
-  // Keep customer deadlines and drink bonuses independent of the removed cooking timers.
-  assert.deepEqual(new Set(firstTicket.filter(s=>s.includes('秒'))),new Set(['40秒','下一单 8秒','D +8秒']))
+  // Plate estimates change with the burner, while customer patience and drink bonuses do not.
+  for(const text of ['4.7秒','6.7秒','10秒','7.3秒','8.7秒','11.3秒','8秒','40秒','下一单 8秒','D +8秒']) {
+    assert.ok(firstTicket.includes(text),text)
+  }
   await returning.click(226,47)
   await returning.step(25)
   await returning.label('微沸')
+  await returning.label('10.8秒')
   await returning.label('点盘子下肥牛卷，等火候条变绿再捞')
   await returning.page.keyboard.press('ArrowUp')
   await returning.step(8)
@@ -382,7 +386,7 @@ try {
   await split.label('红白鸳鸯')
   await split.page.mouse.move(118,200)
   await split.step()
-  await split.label('红汤 毛肚')
+  await split.label('红汤 毛肚 4.6秒')
   const pot=roundFor(2)
   const advancePot=async n=>{
     for(let i=0;i<n;i++) tick(pot,.1)

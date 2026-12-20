@@ -79,6 +79,14 @@ function tickOrders(g, dt) {
   if (g.nextIn !== null && g.nextIn <= 1e-8 && g.tickets.length < 3) arrive(g)
 }
 
+// Plate estimates and quick drops must agree on the next free grid cell.
+function* freeSlots(g, half) {
+  for (let n = 0; n < g.capacity; n++) {
+    if (half && slotHalf(n) !== half) continue
+    if (!g.pieces.some(p => p.n === n)) yield n
+  }
+}
+
 export function addFood(g, id, x, y) {
   if (g.ended || !g.level.items.includes(id) || g.pieces.length >= g.capacity) return null
   const aimed = x !== undefined || y !== undefined
@@ -89,9 +97,7 @@ export function addFood(g, id, x, y) {
     else if (g.stain < 1) half = sideForDrop(g, id)
   }
   const free = []
-  for (let n = 0; n < g.capacity; n++) {
-    if (half && slotHalf(n) !== half) continue
-    if (g.pieces.some(p => p.n === n)) continue
+  for (const n of freeSlots(g,half)) {
     free.push({ n, id, age: 0, time: foods[id][1], lift: 0, frozen: false })
     if (!aimed) break
   }
@@ -203,7 +209,8 @@ function baseHeat(g,p) {
 }
 
 export function cookSeconds(g,id,side) {
-  const rate = fireRate(g) * brothRate(side) * (kits[g.kit].fast || 1)
+  const n = g.level.kind==='grid' ? freeSlots(g).next().value : undefined
+  const rate = fireRate(g) * (n===undefined ? brothRate(side) : baseHeat(g,{n})) * (kits[g.kit].fast || 1)
   return Math.round(foods[id][1]/rate*10)/10
 }
 
